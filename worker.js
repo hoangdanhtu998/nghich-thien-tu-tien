@@ -67,9 +67,32 @@ async function requirePlayer(env, request) {
   const p = await readToken(env, request);
   return p && p.role === 'player' ? p : null;
 }
-async function requireAdmin(env, request) {
-  const p = await readToken(env, request);
-  return p && p.role === 'admin' ? p : null;
+// Quản trị: đăng nhập bằng hộp thoại của trình duyệt (HTTP Basic), user "admin", mật khẩu là ADMIN_PASSWORD.
+// Trả về true khi đúng, false khi sai hoặc thiếu, 'missing' khi chưa đặt ADMIN_PASSWORD.
+async function checkAdmin(env, request) {
+  if (!env.ADMIN_PASSWORD) return 'missing';
+  const auth = request.headers.get('authorization') || '';
+  if (!auth.startsWith('Basic ')) return false;
+  let decoded;
+  try {
+    const bytes = Uint8Array.from(atob(auth.slice(6)), (c) => c.charCodeAt(0));
+    decoded = new TextDecoder().decode(bytes);
+  } catch { return false; }
+  const i = decoded.indexOf(':');
+  if (i < 0 || decoded.slice(0, i) !== 'admin') return false;
+  const given = await hashPassword(decoded.slice(i + 1));
+  const want = await hashPassword(env.ADMIN_PASSWORD, given.salt);
+  return timingSafeEqual(given.hash, want.hash);
+}
+
+function adminChallenge() {
+  return new Response('Cần đăng nhập quản trị.', {
+    status: 401,
+    headers: {
+      'www-authenticate': 'Basic realm="Quản trị Nghịch Thiên Tu Tiên", charset="UTF-8"',
+      'cache-control': 'no-store',
+    },
+  });
 }
 
 const validName = (u) => typeof u === 'string' && /^[a-z0-9_]{3,20}$/.test(u);
@@ -147,19 +170,9 @@ async function handleApi(request, env, url) {
   }
 
   // ---- Admin ----
-  if (path === '/api/admin/login' && method === 'POST') {
-    if (!env.ADMIN_PASSWORD || !env.SESSION_SECRET) return json({ error: 'Chưa cấu hình ADMIN_PASSWORD và SESSION_SECRET.' }, 500);
-    const body = await readBody(request);
-    const given = await hashPassword(String(body?.password || ''));
-    const want = await hashPassword(env.ADMIN_PASSWORD, given.salt);
-    if (!timingSafeEqual(given.hash, want.hash)) return json({ error: 'Sai mật khẩu admin.' }, 401);
-    const token = await signToken(env, { role: 'admin', exp: Math.floor(Date.now() / 1000) + ADMIN_TTL });
-    return json({ token });
-  }
-
   if (path.startsWith('/api/admin/')) {
-    const a = await requireAdmin(env, request);
-    if (!a) return json({ error: 'Cần đăng nhập admin.' }, 401);
+    const ok = await checkAdmin(env, request);
+    if (ok !== true) return json({ error: ok === 'missing' ? 'Chưa cấu hình ADMIN_PASSWORD.' : 'Cần đăng nhập quản trị.' }, ok === 'missing' ? 500 : 401);
     const rest = path.slice('/api/admin/'.length);
 
     if (rest === 'players' && method === 'GET') {
@@ -232,6 +245,12 @@ export default {
       } catch (e) {
         return json({ error: 'Lỗi máy chủ.' }, 500);
       }
+    }
+    if (url.pathname === '/admin' || url.pathname === '/admin.html') {
+      const ok = await checkAdmin(env, request);
+      if (ok === 'missing') return new Response('Chưa cấu hình ADMIN_PASSWORD.', { status: 500 });
+      if (ok !== true) return adminChallenge();
+      return env.ASSETS.fetch(new Request(new URL('/admin.html', url), request));
     }
     return env.ASSETS.fetch(request);
   },

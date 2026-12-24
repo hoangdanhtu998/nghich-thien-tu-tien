@@ -27,16 +27,7 @@
 <main>
   <h1>Quản trị · Nghịch Thiên Tu Tiên</h1>
 
-  <section id="login">
-    <h2>Đăng nhập admin</h2>
-    <div class="row">
-      <input id="adminPass" type="password" placeholder="Mật khẩu admin" autocomplete="current-password">
-      <button id="loginBtn">Đăng nhập</button>
-    </div>
-    <p class="msg" id="loginMsg"></p>
-  </section>
-
-  <div id="panel" hidden>
+  <div id="panel">
     <section>
       <div class="row" style="justify-content:space-between">
         <h2 style="margin:0">Người chơi</h2>
@@ -77,33 +68,21 @@
 
 <script>
 const $ = (id) => document.getElementById(id);
-let token = sessionStorage.getItem('nttt-admin-token') || '';
 let editingId = null;
 
+// Trình duyệt đã hỏi tên và mật khẩu quản trị khi mở trang, nên các lệnh gọi API sau đó tự gửi kèm.
 const api = async (path, opts = {}) => {
   const res = await fetch(path, {
     ...opts,
-    headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}), ...(opts.headers || {}) },
+    headers: { 'content-type': 'application/json', ...(opts.headers || {}) },
   });
   let body = {};
   try { body = await res.json(); } catch {}
-  if (res.status === 401 && path !== '/api/admin/login') { logout(); throw new Error(body.error || 'Hết phiên, đăng nhập lại.'); }
   if (!res.ok) throw new Error(body.error || ('Lỗi ' + res.status));
   return body;
 };
 
 const fmt = (ms) => ms ? new Date(ms).toLocaleString('vi-VN') : '—';
-
-function showPanel(on) {
-  $('login').hidden = on;
-  $('panel').hidden = !on;
-}
-
-function logout() {
-  token = '';
-  sessionStorage.removeItem('nttt-admin-token');
-  showPanel(false);
-}
 
 async function loadPlayers() {
   $('listMsg').textContent = '';
@@ -181,17 +160,7 @@ function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-$('loginBtn').onclick = () => run(async () => {
-  $('loginMsg').textContent = '';
-  const { token: t } = await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ password: $('adminPass').value }) });
-  token = t;
-  sessionStorage.setItem('nttt-admin-token', t);
-  $('adminPass').value = '';
-  showPanel(true);
-  await loadPlayers();
-}).catch((e) => { $('loginMsg').textContent = e.message; });
-
-$('logoutBtn').onclick = () => logout();
+$('logoutBtn').onclick = () => { location.reload(); };
 $('closeEditor').onclick = () => { $('editor').hidden = true; editingId = null; };
 $('saveBtn').onclick = () => run(saveEditor);
 $('createBtn').onclick = () => run(async () => {
@@ -202,7 +171,7 @@ $('createBtn').onclick = () => run(async () => {
   await loadPlayers();
 }).catch((e) => { $('createMsg').textContent = e.message; });
 
-if (token) run(async () => { await loadPlayers(); showPanel(true); }).catch(() => {});
+run(loadPlayers);
 </script>
 </body>
 </html>
