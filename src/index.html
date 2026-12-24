@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d2226">
+<title>Nghịch Thiên Tu Tiên • Thiên Sơn</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<canvas id="scene" aria-label="Nghịch Thiên Tu Tiên · Đấu trường 3D"></canvas>
+<main id="ui" hidden>
+  <div id="shade"></div>
+  <section id="home">
+    <div class="insignia"><span>雲</span><i></i>THIÊN SƠN<i></i></div>
+    <h1>Nghịch Thiên Tu Tiên</h1>
+    <p class="poem">Một kiếm rẽ mây, mở lối lên trời.</p>
+    <nav>
+      <button class="gold" id="go">Vào sơn môn</button>
+      <button id="gallery">Đồ giám nhân vật</button>
+      <button id="guide">Cách chơi</button><button id="inherit">Nhập tiến độ cũ</button>
+    </nav>
+    <p id="welcome"></p>
+  </section>
+  <section id="codex" hidden>
+    <small id="role"></small><h2 id="name"></h2>
+    <div class="flourish">◆</div>
+    <h3 id="weapon"></h3><p id="bio"></p>
+    <select aria-label="Danh sách nhân vật" id="library"></select><div id="pick"><button id="prev" aria-label="Nhân vật trước">‹</button><span id="index"></span><button id="next" aria-label="Nhân vật sau">›</button></div>
+    <nav><button class="gold" id="choose">Xuất trận</button><button id="perform">Thử chiêu</button><button id="face">Cận mặt</button><button id="back">Trở về</button></nav>
+  </section>
+  <section id="combat" hidden>
+    <div id="vitals" class="glass">
+      <div class="crest">劍</div>
+      <div class="info"><b id="rank"></b><span id="life"></span><div class="meter"><i id="health"></i></div>
+      <div id="progress"><span id="exp"></span><span id="reward"></span></div></div>
+    </div>
+    <div id="location" class="glass"><small id="chapter"></small><h3 id="place"></h3><span id="wave"></span><div id="bossbar" class="meter" hidden><i></i></div></div>
+    <div id="tags"></div>
+    <div id="leftControls">
+      <div id="mantra"><button id="schoolMenu">Đạo đồ</button><button id="skill0"></button><button id="skill1"></button><button id="skill2"></button><button id="puppet" hidden>G</button></div>
+      <button id="boss" class="gold" hidden>Thách đấu trấn thủ</button>
+      <div class="hstack"><button id="auto"></button><button id="upgrade">Tu luyện</button></div>
+    </div>
+    <div id="abilities">
+      <button id="dash" data-key="K" aria-label="Lướt">
+        <svg viewBox="0 0 48 48"><path d="M4 29Q27 32 42 8Q35 31 15 35M6 19Q23 24 34 9M12 40L34 31"/></svg><span>Lướt</span><em></em>
+      </button>
+      <button id="storm" data-key="L" aria-label="Vạn kiếm">
+        <svg viewBox="0 0 48 48"><path d="M24 39V5L20 14L24 21L28 14L24 5M17 28H31M12 37L6 13L15 21L13 25M6 31L18 28M36 37L42 13L33 21L35 25M42 31L30 28"/></svg><span>Vạn kiếm</span><em></em>
+      </button>
+      <button id="cut" data-key="J" aria-label="Chém">
+        <svg viewBox="0 0 48 48"><path d="M13 29L31 9L43 5L39 17L19 35M9 26L22 39M7 42L16 33M19 29L38 10M5 39L10 44"/></svg><span>Chém</span><em></em>
+      </button>
+    </div>
+    <div id="stick" aria-label="Di chuyển"><i></i></div>
+    <div id="hint">WASD di chuyển　·　Kéo để xoay　·　Cuộn để thu phóng</div>
+  </section>
+  <div id="utility"><button id="sound"></button><button id="camera">Góc nhìn</button><button id="menu">Tạm dừng</button></div>
+  <div id="notice" role="status" hidden></div>
+  <div id="veil" hidden><section id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+    <button id="dismiss" aria-label="Đóng">×</button>
+    <small id="dialogType"></small><h2 id="dialogTitle"></h2><div id="content"></div>
+  </section></div>
+</main>
+<div id="boot">Đang mở sơn môn…</div>
+<script type="module" src="./main.js"></script>
+</body></html>

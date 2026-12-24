@@ -1,0 +1,55 @@
+<!doctype html><html lang="vi"><head><meta charset="UTF-8"><title>Vân Kiếm • kiểm tra GLB</title></head>
+<body style="margin:0;background:#293642"><canvas id="plate"></canvas>
+<script type="module">
+import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {createLightRig} from './lighting.js';
+const canvas=document.querySelector('canvas');
+const r=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
+r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=.91;
+r.setSize(896,1120);
+const scene=new T.Scene();
+scene.background=new T.Color(0xc4c6c6);
+const cam=new T.OrthographicCamera(-1,1,1,-1,.01,25);
+const fill=new T.HemisphereLight(0xe7f1ff,0xe7c1ae,1.13);
+const key=new T.DirectionalLight(0xffead5,1.78);key.position.set(4,5,4);
+const rim=new T.DirectionalLight(0xc9ebff,2.3);rim.position.set(-2,3,-4);
+scene.add(fill,key,rim);
+const light=createLightRig(scene,r);
+const focus=new T.Vector3(0,.95,0);
+let gltf,mixer;
+window.loadRig=async name=>{
+  if(gltf){
+    scene.remove(gltf.scene);mixer.stopAllAction();mixer.uncacheRoot(gltf.scene);
+    gltf.scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose();o.skeleton?.dispose()});
+  }
+  gltf=await new GLTFLoader().loadAsync('./models/'+name+'.glb');
+  mixer=new T.AnimationMixer(gltf.scene);scene.add(gltf.scene);
+};
+window.showRig=(degrees,pose='Rest',at=0)=>{
+  mixer.stopAllAction();
+  if(pose!=='Rest'&&pose!=='Face'){
+    const clip=gltf.animations.find(a=>a.name===pose);
+    mixer.clipAction(clip).play();mixer.setTime(at);
+  }
+  const close=pose==='Face',strike=pose==='Strike';
+  const h=close?.61:strike?3.84:3.26;
+  cam.left=-h*.4;cam.right=h*.4;cam.top=h*.5;cam.bottom=-h*.5;
+  focus.set(close?0:strike?.18:-.25,close?1.6:strike?1.38:.927,close?0:strike?.52:.34);
+  const a=degrees*Math.PI/180;
+  cam.position.set(focus.x+Math.sin(a)*6,focus.y,focus.z+Math.cos(a)*6);
+  cam.lookAt(focus);cam.updateProjectionMatrix();
+  light(cam,focus,0,true);r.render(scene,cam);
+  const gl=r.getContext(),w=canvas.width,ht=canvas.height;
+  if(!close){
+    const pixels=new Uint8Array(w*ht*4);
+    gl.readPixels(0,0,w,ht,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+    for(let i=0;i<pixels.length;i+=4){
+      const px=i/4%w,py=Math.floor(i/4/w);
+      if(px>4&&px<w-5&&py>4&&py<ht-5)continue;
+      if(Math.abs(pixels[i]-pixels[0])>6)throw Error('Crop at '+gltf.scene.children[0].name+' '+degrees+' '+pose+' '+at+' '+px+' '+py);
+    }
+  }
+  return canvas.toDataURL('image/jpeg',.956).split(',')[1];
+};
+</script></body></html>
