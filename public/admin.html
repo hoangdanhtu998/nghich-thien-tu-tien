@@ -5,70 +5,111 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quản trị · Nghịch Thiên Tu Tiên</title>
 <style>
-  body{font:15px/1.45 system-ui,sans-serif;margin:0;background:#0d2226;color:#e8f1ee}
-  main{max-width:980px;margin:0 auto;padding:20px}
-  h1{font-size:22px;margin:0 0 16px}
-  h2{font-size:17px;margin:22px 0 8px}
-  section{background:#12302f;border:1px solid #24504c;border-radius:10px;padding:16px;margin-bottom:16px}
-  input,textarea,button{font:inherit;border-radius:6px;border:1px solid #3c6d68;background:#0b1d20;color:#e8f1ee;padding:7px 10px}
-  button{cursor:pointer;background:#1f5b55}
-  button.danger{background:#6b2a2a;border-color:#8a3a3a}
-  button:disabled{opacity:.5;cursor:default}
+  body{margin:0;background:#F5F4F0;color:#1C1C1A;font-family:"Inter",system-ui,sans-serif;font-size:15px;line-height:1.5}
+  .wrap{max-width:1200px;margin:0 auto;padding:40px 32px;box-sizing:border-box}
+  header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #D9D6CE;padding-bottom:16px}
+  .eyebrow{font-size:13px;color:#6B6A65}
+  h1{margin:2px 0 0;font-size:26px;font-weight:600;letter-spacing:-0.01em}
+  h2{margin:0;font-size:17px;font-weight:600}
+  .stats{display:flex;gap:48px;padding:24px 0;border-bottom:1px solid #D9D6CE;flex-wrap:wrap}
+  .stat-label{font-size:13px;color:#6B6A65}
+  .stat-value{font-size:28px;font-weight:600}
+  .cols{display:flex;gap:40px;padding-top:28px;align-items:flex-start;flex-wrap:wrap}
+  .list{flex:999 1 620px;min-width:0}
+  aside{flex:0 0 320px;border-left:1px solid #D9D6CE;padding-left:40px;box-sizing:border-box}
+  aside p,.hint{margin:0 0 20px;font-size:14px;color:#6B6A65}
+  label{display:block;font-size:13px;color:#4A4A46;margin-bottom:6px}
+  input,textarea{border:1px solid #CFCCC4;border-radius:4px;background:#FFF;padding:9px 11px;color:#1C1C1A;width:100%;box-sizing:border-box;font:inherit}
+  textarea{min-height:240px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+  input:focus,textarea:focus{outline:2px solid #2F5D50;outline-offset:1px}
+  .field{margin-bottom:16px}
+  .primary{width:100%;padding:11px;border:0;border-radius:4px;background:#2F5D50;color:#FFF;font:inherit;font-weight:500;cursor:pointer}
+  .primary:disabled{opacity:.5;cursor:default}
+  .link{background:none;border:0;padding:0;color:#2F5D50;cursor:pointer;text-decoration:underline;font:inherit;font-size:14px}
+  .link.danger{color:#9A3B2E}
+  .link:disabled{opacity:.5;cursor:default}
   table{width:100%;border-collapse:collapse;font-size:14px}
-  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #24504c;vertical-align:middle}
-  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-  textarea{width:100%;min-height:220px;font-family:ui-monospace,Consolas,monospace;font-size:13px;box-sizing:border-box}
-  .msg{color:#f2c46b;min-height:1.2em}
-  .muted{color:#9bb8b3;font-size:13px}
+  th{text-align:left;padding:10px 8px;border-bottom:1px solid #D9D6CE;font-weight:500;color:#6B6A65}
+  td{padding:14px 8px;border-bottom:1px solid #ECEAE4;color:#4A4A46;vertical-align:middle}
+  th:first-child,td:first-child{padding-left:0}
+  th:last-child,td:last-child{padding-right:0;text-align:right;white-space:nowrap}
+  .name{font-weight:500;color:#1C1C1A}
+  .tag{font-size:13px;font-weight:400}
+  .tag.off{color:#9A3B2E}
+  .msg{min-height:1.4em;font-size:14px;color:#2F5D50;margin:12px 0 0}
+  .msg.error{color:#9A3B2E}
+  .editor{margin-top:32px;padding-top:24px;border-top:1px solid #D9D6CE}
+  .editor-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+  .row{display:flex;gap:12px;align-items:center;margin-top:12px}
   [hidden]{display:none !important}
 </style>
 </head>
 <body>
-<main>
-  <h1>Quản trị · Nghịch Thiên Tu Tiên</h1>
+<div class="wrap">
 
-  <div id="panel">
-    <section>
-      <div class="row" style="justify-content:space-between">
-        <h2 style="margin:0">Người chơi</h2>
-        <button id="logoutBtn">Thoát</button>
-      </div>
+  <header>
+    <div>
+      <div class="eyebrow">Nghịch Thiên Tu Tiên</div>
+      <h1>Người chơi</h1>
+    </div>
+    <button class="link" id="reloadBtn">Tải lại</button>
+  </header>
+
+  <div class="stats">
+    <div><div class="stat-label">Tổng tài khoản</div><div class="stat-value" id="statTotal">—</div></div>
+    <div><div class="stat-label">Đăng nhập trong 7 ngày</div><div class="stat-value" id="statRecent">—</div></div>
+    <div><div class="stat-label">Đang bị khóa</div><div class="stat-value" id="statDisabled">—</div></div>
+  </div>
+
+  <div class="cols">
+
+    <section class="list">
       <table>
-        <thead><tr><th>Tên</th><th>Tạo lúc</th><th>Đăng nhập gần nhất</th><th>Lưu gần nhất</th><th>Trạng thái</th><th></th></tr></thead>
+        <thead>
+          <tr><th>Tên</th><th>Đăng nhập gần nhất</th><th>Lưu gần nhất</th><th>Thao tác</th></tr>
+        </thead>
         <tbody id="players"></tbody>
       </table>
       <p class="msg" id="listMsg"></p>
+
+      <section class="editor" id="editor" hidden>
+        <div class="editor-head">
+          <h2>Bản lưu của <span id="editName"></span></h2>
+          <button class="link" id="closeEditor">Đóng</button>
+        </div>
+        <p class="hint">Sửa trực tiếp JSON. Nếu sai định dạng, bản lưu sẽ không được ghi.</p>
+        <textarea id="saveText"></textarea>
+        <div class="row">
+          <button class="primary" id="saveBtn" style="width:auto;padding:9px 18px">Ghi bản lưu</button>
+          <span class="hint" style="margin:0" id="saveInfo"></span>
+        </div>
+        <p class="msg" id="editMsg"></p>
+      </section>
     </section>
 
-    <section>
-      <h2>Tạo tài khoản người chơi</h2>
-      <div class="row">
-        <input id="newUser" placeholder="tên (a-z, 0-9, _)" maxlength="20">
-        <input id="newPass" type="password" placeholder="mật khẩu (từ 6 ký tự)" maxlength="128">
-        <button id="createBtn">Tạo</button>
+    <aside>
+      <h2 style="margin-bottom:6px">Tạo tài khoản</h2>
+      <p>Tên đăng nhập dùng chữ thường, số và dấu gạch dưới, từ 3 đến 20 ký tự.</p>
+      <div class="field">
+        <label for="newUser">Tên đăng nhập</label>
+        <input id="newUser" placeholder="vd: nguoi_choi_7" maxlength="20" autocomplete="off">
       </div>
-      <p class="msg" id="createMsg"></p>
-    </section>
+      <div class="field">
+        <label for="newPass">Mật khẩu ban đầu</label>
+        <input id="newPass" type="password" placeholder="Ít nhất 6 ký tự" maxlength="128" autocomplete="off">
+      </div>
+      <button class="primary" id="createBtn">Tạo tài khoản</button>
+      <p class="msg" id="createMsg" style="margin-top:14px"></p>
+      <p style="margin:14px 0 0;font-size:13px;color:#6B6A65">Người chơi có thể đổi mật khẩu sau khi đăng nhập.</p>
+    </aside>
 
-    <section id="editor" hidden>
-      <div class="row" style="justify-content:space-between">
-        <h2 style="margin:0">Dữ liệu: <span id="editName"></span></h2>
-        <button id="closeEditor">Đóng</button>
-      </div>
-      <p class="muted">Sửa trực tiếp JSON của bản lưu. Sai định dạng sẽ không được ghi.</p>
-      <textarea id="saveText"></textarea>
-      <div class="row" style="margin-top:8px">
-        <button id="saveBtn">Ghi bản lưu</button>
-        <span class="muted" id="saveInfo"></span>
-      </div>
-      <p class="msg" id="editMsg"></p>
-    </section>
   </div>
-</main>
+</div>
 
 <script>
 const $ = (id) => document.getElementById(id);
 let editingId = null;
+const WEEK = 7 * 24 * 3600 * 1000;
 
 // Trình duyệt đã hỏi tên và mật khẩu quản trị khi mở trang, nên các lệnh gọi API sau đó tự gửi kèm.
 const api = async (path, opts = {}) => {
@@ -84,44 +125,59 @@ const api = async (path, opts = {}) => {
 
 const fmt = (ms) => ms ? new Date(ms).toLocaleString('vi-VN') : '—';
 
+function say(id, text, isError = false) {
+  const el = $(id);
+  el.textContent = text;
+  el.classList.toggle('error', isError);
+}
+
 async function loadPlayers() {
-  $('listMsg').textContent = '';
+  say('listMsg', '');
   const { players } = await api('/api/admin/players');
   const tbody = $('players');
   tbody.innerHTML = '';
+  const now = Date.now();
+  $('statTotal').textContent = players.length;
+  $('statRecent').textContent = players.filter((p) => p.last_login && now - p.last_login < WEEK).length;
+  $('statDisabled').textContent = players.filter((p) => p.disabled).length;
   for (const p of players) {
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${esc(p.username)}</td><td>${fmt(p.created)}</td><td>${fmt(p.last_login)}</td>
-      <td>${p.save_updated ? fmt(p.save_updated) + ' (' + Math.round(p.save_bytes / 1024) + ' KB)' : '—'}</td>
-      <td>${p.disabled ? 'Đã khóa' : 'Hoạt động'}</td>
-      <td class="row"></td>`;
+    tr.innerHTML = `<td><span class="name">${esc(p.username)}</span>
+        ${p.disabled ? ' <span class="tag off">· đã khóa</span>' : ''}</td>
+      <td>${fmt(p.last_login)}</td>
+      <td>${p.save_updated ? fmt(p.save_updated) + ' · ' + Math.round(p.save_bytes / 1024) + ' KB' : 'Chưa có bản lưu'}</td>
+      <td></td>`;
     const actions = tr.lastElementChild;
-    actions.append(btn('Xem / sửa', () => openEditor(p)));
-    actions.append(btn('Đặt lại MK', () => resetPass(p)));
-    actions.append(btn(p.disabled ? 'Mở khóa' : 'Khóa', () => toggle(p)));
-    actions.append(btn('Xóa', () => removePlayer(p), 'danger'));
+    actions.append(link('Bản lưu', () => openEditor(p)));
+    actions.append(sep(), link('Đặt lại mật khẩu', () => resetPass(p)));
+    actions.append(sep(), link(p.disabled ? 'Mở khóa' : 'Khóa', () => toggle(p)));
+    actions.append(sep(), link('Xóa', () => removePlayer(p), 'danger'));
     tbody.append(tr);
   }
-  if (!players.length) $('listMsg').textContent = 'Chưa có người chơi nào.';
+  if (!players.length) say('listMsg', 'Chưa có người chơi nào.');
 }
 
-function btn(label, onClick, cls = '') {
+function link(label, onClick, cls = '') {
   const b = document.createElement('button');
   b.textContent = label;
-  if (cls) b.className = cls;
+  b.className = 'link' + (cls ? ' ' + cls : '');
   b.onclick = () => run(onClick);
   return b;
 }
 
+function sep() {
+  return document.createTextNode('\u00a0·\u00a0');
+}
+
 async function run(fn) {
-  try { await fn(); } catch (e) { $('listMsg').textContent = e.message; }
+  try { await fn(); } catch (e) { say('listMsg', e.message, true); }
 }
 
 async function resetPass(p) {
   const pw = prompt('Mật khẩu mới cho ' + p.username + ' (từ 6 ký tự):');
   if (!pw) return;
   await api('/api/admin/players/' + p.id, { method: 'PATCH', body: JSON.stringify({ password: pw }) });
-  $('listMsg').textContent = 'Đã đặt lại mật khẩu cho ' + p.username + '.';
+  say('listMsg', 'Đã đặt lại mật khẩu cho ' + p.username + '.');
 }
 
 async function toggle(p) {
@@ -132,14 +188,14 @@ async function toggle(p) {
 async function removePlayer(p) {
   if (!confirm('Xóa vĩnh viễn tài khoản ' + p.username + ' và toàn bộ bản lưu?')) return;
   await api('/api/admin/players/' + p.id, { method: 'DELETE' });
-  if (editingId === p.id) $('editor').hidden = true;
+  if (editingId === p.id) { $('editor').hidden = true; editingId = null; }
   await loadPlayers();
 }
 
 async function openEditor(p) {
   editingId = p.id;
   $('editName').textContent = p.username;
-  $('editMsg').textContent = '';
+  say('editMsg', '');
   const { data, updated } = await api('/api/admin/players/' + p.id + '/save');
   $('saveText').value = data ? JSON.stringify(data, null, 2) : '';
   $('saveInfo').textContent = data ? 'Cập nhật: ' + fmt(updated) : 'Chưa có bản lưu.';
@@ -148,11 +204,11 @@ async function openEditor(p) {
 }
 
 async function saveEditor() {
-  $('editMsg').textContent = '';
+  say('editMsg', '');
   let parsed;
-  try { parsed = JSON.parse($('saveText').value); } catch { $('editMsg').textContent = 'JSON không hợp lệ.'; return; }
+  try { parsed = JSON.parse($('saveText').value); } catch { say('editMsg', 'JSON không hợp lệ.', true); return; }
   await api('/api/admin/players/' + editingId + '/save', { method: 'PUT', body: JSON.stringify(parsed) });
-  $('editMsg').textContent = 'Đã ghi bản lưu.';
+  say('editMsg', 'Đã ghi bản lưu.');
   await loadPlayers();
 }
 
@@ -160,16 +216,17 @@ function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-$('logoutBtn').onclick = () => { location.reload(); };
+$('reloadBtn').onclick = () => location.reload();
 $('closeEditor').onclick = () => { $('editor').hidden = true; editingId = null; };
 $('saveBtn').onclick = () => run(saveEditor);
 $('createBtn').onclick = () => run(async () => {
-  $('createMsg').textContent = '';
-  await api('/api/admin/players', { method: 'POST', body: JSON.stringify({ username: $('newUser').value.trim().toLowerCase(), password: $('newPass').value }) });
-  $('createMsg').textContent = 'Đã tạo tài khoản ' + $('newUser').value.trim().toLowerCase() + '.';
+  say('createMsg', '');
+  const username = $('newUser').value.trim().toLowerCase();
+  await api('/api/admin/players', { method: 'POST', body: JSON.stringify({ username, password: $('newPass').value }) });
+  say('createMsg', 'Đã tạo tài khoản ' + username + '.');
   $('newUser').value = ''; $('newPass').value = '';
   await loadPlayers();
-}).catch((e) => { $('createMsg').textContent = e.message; });
+}).catch((e) => say('createMsg', e.message, true));
 
 run(loadPlayers);
 </script>
