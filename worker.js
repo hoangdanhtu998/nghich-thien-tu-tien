@@ -252,6 +252,8 @@ export default {
       if (ok !== true) return adminChallenge();
       return env.ASSETS.fetch(new Request(new URL('/admin.html', url), request));
     }
+    // html_handling = "none" nên "/" không tự ra index.html; phục vụ tường minh.
+    if (url.pathname === '/') return env.ASSETS.fetch(new Request(new URL('/index.html', url), request));
     return env.ASSETS.fetch(request);
   },
 };
