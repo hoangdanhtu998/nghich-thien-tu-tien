@@ -2,6 +2,7 @@ import {init,trace,speed} from './heritage.js';
 import {art,inside,applyArt} from './van-kiep/arts.js';
 import {lineages,family} from './lineages.js';
 import {queue} from './cloud.js';
+import {bonuses,activeBeast,reconcile,dropTreasure,rarities} from './cultivation.js';
 export const realms = [
   {name:'Vân Đài', boss:'bamboo', chapter:'I', title:'Sơn môn', hp:615, hue:0x9fffe3},
   {name:'Tuyết Lĩnh', boss:'ice', chapter:'II', title:'Hàn vực', hp:1460, hue:0x93dfff},
@@ -50,6 +51,7 @@ export function freshRecord(){
 }
 export function save(data){
   data.last=Date.now();
+  if(data.path)reconcile(data.path);
   try{localStorage.setItem(key,JSON.stringify(data));queue(data);return true;}catch{return false;}
 }
 export function accrue(data, now=Date.now()){
@@ -77,8 +79,8 @@ export class Battle{
     this.time=0;
     this.reset();
   }
-  get maxLife(){return 155+this.data.lv[1]*32+this.path.level*2;}
-  get power(){return 31+this.data.lv[0]*11+Math.floor(this.path.level*.5);}
+  get maxLife(){return Math.round((155+this.data.lv[1]*32+this.path.level*2)*(1+bonuses(this.path).life));}
+  get power(){return Math.round((31+this.data.lv[0]*11+Math.floor(this.path.level*.5))*(1+bonuses(this.path).power));}
   get art(){return arts[this.hero.id];}
   get recharge(){return Math.max(2.2,this.art[3]*(1-.068*this.data.lv[2]));}
   get level(){return Math.min(5,Math.floor(this.data.lv.reduce((a,b)=>a+b,0)/4));}
@@ -90,7 +92,7 @@ export class Battle{
     this.wave=1;this.down=0;this.spawned=0;this.remaining=0;
     this.bossReady=false;this.fightingBoss=false;
     this.cooldowns={dash:0,storm:0};this.spellCd=0;this.queuedSpell=null;
-    this.manual=0;this.queue=null;this.combo=0;
+    this.manual=0;this.queue=null;this.combo=0;this.beastCd=0;
     this.seed=37+this.data.zone*120;this.ended='';this.wait=.28;
   }
   rng(){
@@ -215,6 +217,11 @@ export class Battle{
       const reward=foe.elite?125+125*this.data.zone:6+this.data.zone*4+(foe.id==='brute'?3:0);
       this.data.stones+=reward;this.data.total++;this.down++;
       this.emit('down',{...foe,reward});
+      // Trấn thủ luôn rơi pháp bảo; yêu thú thường rơi hiếm.
+      if(foe.elite||Math.random()<.04){
+        const t=dropTreasure(this.path,this.data.zone);
+        if(t)this.emit('note',{text:'Nhặt được '+rarities[t.rarity].name+' · '+t.name});
+      }
       if(foe.elite){
         this.data.wins[this.data.zone]++;
         this.data.unlocked=Math.min(2,Math.max(this.data.unlocked,this.data.zone+1));
@@ -315,6 +322,16 @@ export class Battle{
     this.updateHero(dt,input);
     if(this.ended)return;
     const p=this.hero;
+    // Linh thú tự đánh kẻ địch gần nhất theo chu kỳ.
+    const beast=activeBeast(this.path);
+    if(beast&&this.foes.length){
+      this.beastCd-=dt;
+      if(this.beastCd<=0){
+        this.beastCd=beast.period;
+        const t=this.closest();
+        if(t&&distance(p,t)<=beast.range)this.damage(t,Math.ceil(this.power*beast.hit));
+      }
+    }
     if(!this.fightingBoss){
       if(this.wait>0){
         this.wait-=dt;

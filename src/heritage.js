@@ -1,6 +1,7 @@
 import {art} from './van-kiep/arts.js';
 import {practice,duration,requirement} from './van-kiep/realms.js';
 import {advanceKarma,initKarma,chooseKarma,eventById} from './van-kiep/karma.js';
+import {initCultivation,xpRate} from './cultivation.js';
 export const mounts=['','sword','white_tiger','flame_tiger','dragon'];
 export const steeds=['Đi bộ','Cửu Tiêu Tiên Kiếm','Bạch Hổ','Huyết Diễm Hổ','Thanh Long'];
 export const speed=[1,1.42,1.32,1.38,1.48];
@@ -16,6 +17,7 @@ export function init(data){
   for(const k of ['practice','xp','herbs','pills'])state[k]=limit(state[k]??(k==='pills'?2:0));
   state.hp=155;state.qi=limit(state.qi??60,60+state.level*18);
   state.coins=data.stones;initKarma(state);
+  initCultivation(state);
   return state;
 }
 export function trace(data,seconds,player,option){
@@ -25,7 +27,7 @@ export function trace(data,seconds,player,option){
   state.coins=data.stones;
   if(seconds>0){
     practice(state,seconds);
-    state.xp+=seconds*(state.school===5?.36:.43);
+    state.xp+=seconds*(state.school===5?.36:.43)*xpRate(state);
     state.qi=Math.min(limits.qi,state.qi+seconds*(state.school===3?3:2));
   }
   const logs=advanceKarma(state,seconds,limits);
