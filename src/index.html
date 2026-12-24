@@ -20,7 +20,21 @@
       <button class="gold" id="go">Vào sơn môn</button>
       <button id="gallery">Đồ giám nhân vật</button>
       <button id="guide">Cách chơi</button><button id="inherit">Nhập tiến độ cũ</button>
+      <button id="account">Tài khoản</button>
     </nav>
+    <div id="accountBox" hidden>
+      <p id="acStatus"></p>
+      <div id="acForm">
+        <input id="acUser" placeholder="Tên đăng nhập (a-z, 0-9, _)" maxlength="20" autocomplete="username">
+        <input id="acPass" type="password" placeholder="Mật khẩu (từ 6 ký tự)" maxlength="128" autocomplete="current-password">
+        <nav>
+          <button class="gold" id="acLogin">Đăng nhập</button>
+          <button id="acRegister">Tạo tài khoản</button>
+        </nav>
+      </div>
+      <nav id="acLoggedIn" hidden><button id="acLogout">Đăng xuất</button></nav>
+      <p id="acMsg"></p>
+    </div>
     <p id="welcome"></p>
   </section>
   <section id="codex" hidden>

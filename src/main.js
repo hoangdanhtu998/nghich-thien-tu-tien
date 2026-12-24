@@ -5,6 +5,7 @@ import {press} from './van-kiep/combo.js';
 import {stage} from './stage.js';
 import {Battle,freshRecord,accrue,save,realms,rankNames,roster,arts,rate,price,upgradeNames,clamp} from './battle.js';
 import {soundscape} from './sound.js';
+import {register,login,logout,session,fetchSave,queue,flush,SAVE_KEY} from './cloud.js';
 
 const $=id=>document.getElementById(id);
 const query=new URLSearchParams(location.search);
@@ -194,6 +195,34 @@ function select(i){
 $('gallery').onclick=()=>{show('codex');select(Math.max(0,users.indexOf(data.selected)));};
 $('choose').onclick=()=>{data.selected=users[profile];start(data.zone);};
 $('go').onclick=()=>start(data.zone);
+
+function accountView(msg=''){
+  const s=session();
+  $('acStatus').textContent=s?'Đang đăng nhập: '+s.username:'Chưa đăng nhập. Đăng nhập để lưu tiến độ lên máy chủ.';
+  $('acForm').hidden=!!s;
+  $('acLoggedIn').hidden=!s;
+  $('acMsg').textContent=msg;
+}
+async function enterAccount(action){
+  const u=$('acUser').value.trim().toLowerCase(),p=$('acPass').value;
+  accountView('Đang xử lý…');
+  try{
+    await action(u,p);
+    $('acPass').value='';
+    const remote=await fetchSave();
+    if(remote&&remote.revision===1){
+      localStorage.setItem(SAVE_KEY,JSON.stringify(remote));
+      location.reload();
+      return;
+    }
+    queue(data);await flush();
+    accountView('Đã đăng nhập. Tiến độ hiện tại đã được lưu lên máy chủ.');
+  }catch(e){accountView(e.message);}
+}
+$('account').onclick=()=>{$('accountBox').hidden=!$('accountBox').hidden;accountView('');};
+$('acLogin').onclick=()=>enterAccount(login);
+$('acRegister').onclick=()=>enterAccount(register);
+$('acLogout').onclick=()=>{logout();accountView('Đã đăng xuất. Tiến độ vẫn nằm trên máy này.');};
 $('prev').onclick=()=>select(profile-1);
 $('next').onclick=()=>select(profile+1);
 $('back').onclick=()=>show('home');

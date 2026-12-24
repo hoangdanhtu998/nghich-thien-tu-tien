@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quản trị · Nghịch Thiên Tu Tiên</title>
+<style>
+  body{font:15px/1.45 system-ui,sans-serif;margin:0;background:#0d2226;color:#e8f1ee}
+  main{max-width:980px;margin:0 auto;padding:20px}
+  h1{font-size:22px;margin:0 0 16px}
+  h2{font-size:17px;margin:22px 0 8px}
+  section{background:#12302f;border:1px solid #24504c;border-radius:10px;padding:16px;margin-bottom:16px}
+  input,textarea,button{font:inherit;border-radius:6px;border:1px solid #3c6d68;background:#0b1d20;color:#e8f1ee;padding:7px 10px}
+  button{cursor:pointer;background:#1f5b55}
+  button.danger{background:#6b2a2a;border-color:#8a3a3a}
+  button:disabled{opacity:.5;cursor:default}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #24504c;vertical-align:middle}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  textarea{width:100%;min-height:220px;font-family:ui-monospace,Consolas,monospace;font-size:13px;box-sizing:border-box}
+  .msg{color:#f2c46b;min-height:1.2em}
+  .muted{color:#9bb8b3;font-size:13px}
+  [hidden]{display:none !important}
+</style>
+</head>
+<body>
+<main>
+  <h1>Quản trị · Nghịch Thiên Tu Tiên</h1>
+
+  <section id="login">
+    <h2>Đăng nhập admin</h2>
+    <div class="row">
+      <input id="adminPass" type="password" placeholder="Mật khẩu admin" autocomplete="current-password">
+      <button id="loginBtn">Đăng nhập</button>
+    </div>
+    <p class="msg" id="loginMsg"></p>
+  </section>
+
+  <div id="panel" hidden>
+    <section>
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Người chơi</h2>
+        <button id="logoutBtn">Thoát</button>
+      </div>
+      <table>
+        <thead><tr><th>Tên</th><th>Tạo lúc</th><th>Đăng nhập gần nhất</th><th>Lưu gần nhất</th><th>Trạng thái</th><th></th></tr></thead>
+        <tbody id="players"></tbody>
+      </table>
+      <p class="msg" id="listMsg"></p>
+    </section>
+
+    <section>
+      <h2>Tạo tài khoản người chơi</h2>
+      <div class="row">
+        <input id="newUser" placeholder="tên (a-z, 0-9, _)" maxlength="20">
+        <input id="newPass" type="password" placeholder="mật khẩu (từ 6 ký tự)" maxlength="128">
+        <button id="createBtn">Tạo</button>
+      </div>
+      <p class="msg" id="createMsg"></p>
+    </section>
+
+    <section id="editor" hidden>
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Dữ liệu: <span id="editName"></span></h2>
+        <button id="closeEditor">Đóng</button>
+      </div>
+      <p class="muted">Sửa trực tiếp JSON của bản lưu. Sai định dạng sẽ không được ghi.</p>
+      <textarea id="saveText"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button id="saveBtn">Ghi bản lưu</button>
+        <span class="muted" id="saveInfo"></span>
+      </div>
+      <p class="msg" id="editMsg"></p>
+    </section>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let token = sessionStorage.getItem('nttt-admin-token') || '';
+let editingId = null;
+
+const api = async (path, opts = {}) => {
+  const res = await fetch(path, {
+    ...opts,
+    headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}), ...(opts.headers || {}) },
+  });
+  let body = {};
+  try { body = await res.json(); } catch {}
+  if (res.status === 401 && path !== '/api/admin/login') { logout(); throw new Error(body.error || 'Hết phiên, đăng nhập lại.'); }
+  if (!res.ok) throw new Error(body.error || ('Lỗi ' + res.status));
+  return body;
+};
+
+const fmt = (ms) => ms ? new Date(ms).toLocaleString('vi-VN') : '—';
+
+function showPanel(on) {
+  $('login').hidden = on;
+  $('panel').hidden = !on;
+}
+
+function logout() {
+  token = '';
+  sessionStorage.removeItem('nttt-admin-token');
+  showPanel(false);
+}
+
+async function loadPlayers() {
+  $('listMsg').textContent = '';
+  const { players } = await api('/api/admin/players');
+  const tbody = $('players');
+  tbody.innerHTML = '';
+  for (const p of players) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${esc(p.username)}</td><td>${fmt(p.created)}</td><td>${fmt(p.last_login)}</td>
+      <td>${p.save_updated ? fmt(p.save_updated) + ' (' + Math.round(p.save_bytes / 1024) + ' KB)' : '—'}</td>
+      <td>${p.disabled ? 'Đã khóa' : 'Hoạt động'}</td>
+      <td class="row"></td>`;
+    const actions = tr.lastElementChild;
+    actions.append(btn('Xem / sửa', () => openEditor(p)));
+    actions.append(btn('Đặt lại MK', () => resetPass(p)));
+    actions.append(btn(p.disabled ? 'Mở khóa' : 'Khóa', () => toggle(p)));
+    actions.append(btn('Xóa', () => removePlayer(p), 'danger'));
+    tbody.append(tr);
+  }
+  if (!players.length) $('listMsg').textContent = 'Chưa có người chơi nào.';
+}
+
+function btn(label, onClick, cls = '') {
+  const b = document.createElement('button');
+  b.textContent = label;
+  if (cls) b.className = cls;
+  b.onclick = () => run(onClick);
+  return b;
+}
+
+async function run(fn) {
+  try { await fn(); } catch (e) { $('listMsg').textContent = e.message; }
+}
+
+async function resetPass(p) {
+  const pw = prompt('Mật khẩu mới cho ' + p.username + ' (từ 6 ký tự):');
+  if (!pw) return;
+  await api('/api/admin/players/' + p.id, { method: 'PATCH', body: JSON.stringify({ password: pw }) });
+  $('listMsg').textContent = 'Đã đặt lại mật khẩu cho ' + p.username + '.';
+}
+
+async function toggle(p) {
+  await api('/api/admin/players/' + p.id, { method: 'PATCH', body: JSON.stringify({ disabled: !p.disabled }) });
+  await loadPlayers();
+}
+
+async function removePlayer(p) {
+  if (!confirm('Xóa vĩnh viễn tài khoản ' + p.username + ' và toàn bộ bản lưu?')) return;
+  await api('/api/admin/players/' + p.id, { method: 'DELETE' });
+  if (editingId === p.id) $('editor').hidden = true;
+  await loadPlayers();
+}
+
+async function openEditor(p) {
+  editingId = p.id;
+  $('editName').textContent = p.username;
+  $('editMsg').textContent = '';
+  const { data, updated } = await api('/api/admin/players/' + p.id + '/save');
+  $('saveText').value = data ? JSON.stringify(data, null, 2) : '';
+  $('saveInfo').textContent = data ? 'Cập nhật: ' + fmt(updated) : 'Chưa có bản lưu.';
+  $('editor').hidden = false;
+  $('editor').scrollIntoView({ behavior: 'smooth' });
+}
+
+async function saveEditor() {
+  $('editMsg').textContent = '';
+  let parsed;
+  try { parsed = JSON.parse($('saveText').value); } catch { $('editMsg').textContent = 'JSON không hợp lệ.'; return; }
+  await api('/api/admin/players/' + editingId + '/save', { method: 'PUT', body: JSON.stringify(parsed) });
+  $('editMsg').textContent = 'Đã ghi bản lưu.';
+  await loadPlayers();
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+$('loginBtn').onclick = () => run(async () => {
+  $('loginMsg').textContent = '';
+  const { token: t } = await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ password: $('adminPass').value }) });
+  token = t;
+  sessionStorage.setItem('nttt-admin-token', t);
+  $('adminPass').value = '';
+  showPanel(true);
+  await loadPlayers();
+}).catch((e) => { $('loginMsg').textContent = e.message; });
+
+$('logoutBtn').onclick = () => logout();
+$('closeEditor').onclick = () => { $('editor').hidden = true; editingId = null; };
+$('saveBtn').onclick = () => run(saveEditor);
+$('createBtn').onclick = () => run(async () => {
+  $('createMsg').textContent = '';
+  await api('/api/admin/players', { method: 'POST', body: JSON.stringify({ username: $('newUser').value.trim().toLowerCase(), password: $('newPass').value }) });
+  $('createMsg').textContent = 'Đã tạo tài khoản ' + $('newUser').value.trim().toLowerCase() + '.';
+  $('newUser').value = ''; $('newPass').value = '';
+  await loadPlayers();
+}).catch((e) => { $('createMsg').textContent = e.message; });
+
+if (token) run(async () => { await loadPlayers(); showPanel(true); }).catch(() => {});
+</script>
+</body>
+</html>

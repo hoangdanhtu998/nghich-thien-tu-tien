@@ -1,6 +1,7 @@
 import {init,trace,speed} from './heritage.js';
 import {art,inside,applyArt} from './van-kiep/arts.js';
 import {lineages,family} from './lineages.js';
+import {queue} from './cloud.js';
 export const realms = [
   {name:'Vân Đài', boss:'bamboo', chapter:'I', title:'Sơn môn', hp:615, hue:0x9fffe3},
   {name:'Tuyết Lĩnh', boss:'ice', chapter:'II', title:'Hàn vực', hp:1460, hue:0x93dfff},
@@ -49,7 +50,7 @@ export function freshRecord(){
 }
 export function save(data){
   data.last=Date.now();
-  try{localStorage.setItem(key,JSON.stringify(data));return true;}catch{return false;}
+  try{localStorage.setItem(key,JSON.stringify(data));queue(data);return true;}catch{return false;}
 }
 export function accrue(data, now=Date.now()){
   if(!data.started)return 0;
