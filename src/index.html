@@ -43,7 +43,7 @@
     <div class="maker">
       <div class="makerTop"><small>Thiên Sơn　 /　 Nhập môn</small><button id="cancelCreate">‹ Trở về</button></div>
       <h2>Tạo nhân vật</h2>
-      <div class="makerTabs"><button id="useAnime" aria-pressed="false">Humanoit</button><button id="useBase" aria-pressed="true">Tạo nhanh</button><button id="useGLB" aria-pressed="false">Nhập GLB</button></div>
+      <div class="makerTabs"><button id="useAnime" aria-pressed="false">Humanoit</button><button id="useBase" aria-pressed="true">Tạo nhanh</button><button id="useGLB" aria-pressed="false">Nhập GLB</button><button id="showStudio" hidden>Xưởng 3D</button></div>
       <div id="atelierTabs" aria-label="Chỉnh ngoại hình" hidden>
         <button data-part="face" aria-pressed="true">Mặt</button><button data-part="body">Dáng</button><button data-part="hair">Tóc</button><button data-part="robe">Y phục</button>
       </div>
@@ -85,6 +85,10 @@
       </div>
       <div class="makerFoot"><button id="resetLook">Đặt lại</button><button id="confirmCreate" class="gold">Lưu và vào trận　→</button></div>
     </div>
+    <dialog id="studioDialog" aria-label="Xưởng Humanoit">
+      <div><button id="leaveStudio">‹ Trở về game</button><b>Humanoit</b><span>Chọn “Đưa vào game” để dùng mẫu này.</span></div>
+      <iframe id="studioFrame" title="Trình chỉnh sửa Humanoit trên máy"></iframe>
+    </dialog>
     <dialog id="photoDialog" aria-labelledby="photoTitle">
       <div><h3 id="photoTitle">Điểm nhận diện</h3><button id="closePhoto" aria-label="Đóng">×</button></div>
       <canvas id="photoMap" width="550" height="550" aria-label="Ảnh tham chiếu và các điểm khuôn mặt"></canvas>

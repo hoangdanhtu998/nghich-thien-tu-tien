@@ -51,7 +51,7 @@ function normalize(source,id){
 export function creator({data,view,show,start,message,perform}){
  let splash=null,waiting=null;
  let saved=null,preview=null,draft=null,id=data.selected,mode='quick',active=false,job=0,pending=null,editor=null,busy=false;
- let part='face',reference=null,beforePhoto=null,scan=null;
+ let part='face',reference=null,beforePhoto=null,scan=null,animeDraft=null;
  const panel=$('features').closest('.makerFields');
  const advanced=document.createElement('details'),summary=document.createElement('summary');
  summary.textContent='Chỉnh chi tiết mắt, mũi và môi';advanced.append(summary);
@@ -72,7 +72,7 @@ export function creator({data,view,show,start,message,perform}){
    if(recent.value==='')return;
    const record=records()[Number(recent.value)];
    if(!record)return;
-   forgetPhoto();part='face';const look=normalize(record.look,record.id);
+   animeDraft=null;forgetPhoto();part='face';const look=normalize(record.look,record.id);
    if(look.key){
      await useModel(null,look.key,look.name);
      if(draft.key!==look.key)return;
@@ -87,7 +87,7 @@ export function creator({data,view,show,start,message,perform}){
  }
  function loading(on){
    busy=on;
-   for(const k of ['confirmCreate','resetLook','testActor','bodyPreset','lac','useAnime','useBase','useGLB','importActor','openEditor','cancelCreate'])$(k).disabled=on;
+   for(const k of ['confirmCreate','resetLook','testActor','bodyPreset','lac','showStudio','useAnime','useBase','useGLB','importActor','openEditor','cancelCreate'])$(k).disabled=on;
    $('heroName').disabled=recent.disabled=on;
    $('pickPortrait').disabled=on;
    for(const key of ['referenceSummary','atelierTabs','garbTools','hairTools'])$(key).inert=on;
@@ -131,7 +131,7 @@ export function creator({data,view,show,start,message,perform}){
    $('useGLB').setAttribute('aria-pressed',glb);$('useBase').setAttribute('aria-pressed',mode==='quick');
    $('humanoidOptions').hidden=!glb;
    $('lac').hidden=!studio;
-   $('importHelp').textContent=studio?'Chỉnh trong thẻ Humanoit, chọn “Đưa vào game” rồi quay lại đây. Mô hình được lưu trên máy này.':'Trong Humanoit, chọn Export → Rigged model rồi nhập tệp GLB tại đây. Mô hình chỉ lưu trên máy này.';
+   $('importHelp').textContent=studio?'Chỉnh trong Xưởng 3D rồi chọn “Đưa vào game”. Mô hình được lưu trên máy này.':'Trong Humanoit, chọn Export → Rigged model rồi nhập tệp GLB tại đây. Mô hình chỉ lưu trên máy này.';
    $('heroName').value=draft.name;$('bodyPreset').value=id;
    $('baseLabel').textContent=glb||anime?'Kỹ năng chiến đấu':'Ngoại hình và kỹ năng';
    for(const [k] of values){
@@ -247,7 +247,17 @@ export function creator({data,view,show,start,message,perform}){
    draft=normalize({...source,...faceDefaults,...faces[n],humanoit:true,key:null},id);
    bind(makeFighter(id,draft));fields();framePart();status('');
  }
- $('useAnime').onclick=()=>{if(mode!=='anime')anime()};
+ // Keep the fitted appearance when visiting the other tabs, never the image.
+ function stashAnime(){
+   if(mode==='anime')animeDraft={id,look:{...draft},part};
+ }
+ $('useAnime').onclick=()=>{
+   if(mode==='anime'||busy)return;
+   if(!animeDraft){anime();return}
+   id=animeDraft.id;part=animeDraft.part;mode='anime';pending=null;
+   draft=normalize(animeDraft.look,id);animeDraft=null;
+   bind(makeFighter(id,draft));fields();framePart();status('');
+ };
  $('faceLooks').onclick=e=>{if(e.target.dataset.face!==undefined)anime(Number(e.target.dataset.face),true)};
  function displaySaved(){
    draft=normalize(data.appearance,data.selected);id=data.selected;
@@ -263,7 +273,7 @@ export function creator({data,view,show,start,message,perform}){
      if(key===preset&&waiting)await waiting;
      const actor=key===preset&&splash?splash:await loadActor(bytes||await readModel(key));
      if(seq!==job||!active){actor.dispose();return}
-     forgetPhoto();mode='glb';draft=normalize({key,name},id);pending=bytes;
+     stashAnime();forgetPhoto();mode='glb';draft=normalize({key,name},id);pending=bytes;
      actor.style(draft);bind(actor);fields();homeCamera();
      status('Mẫu đã sẵn sàng. '+(actor.hasFace?'Kéo để xoay hoặc chọn Cận mặt.':'Bạn có thể đổi đạo hiệu và kỹ năng.'));
    }catch(e){
@@ -294,7 +304,7 @@ export function creator({data,view,show,start,message,perform}){
  }
  function open(){
    if(active||$('create').disabled)return;
-   active=true;part='face';panel.scrollTop=0;show('creator');refreshLibrary();displaySaved();
+   animeDraft=null;active=true;part='face';panel.scrollTop=0;show('creator');refreshLibrary();displaySaved();
    if(draft.humanoit)framePart();
    if(!data.appearance){anime();return}
    if(draft.key&&!saved){const key=draft.key;draft=normalize(null,id);fields();useModel(null,key,data.appearance.name)}
@@ -302,7 +312,7 @@ export function creator({data,view,show,start,message,perform}){
  function close(){
    if(scan)cancelScan();
    if(busy)return;
-   forgetPhoto();active=false;job++;pending=null;
+   animeDraft=null;forgetPhoto();active=false;job++;pending=null;
    if(saved?.style)saved.style(normalize(data.appearance,data.selected));
    if(splash)splash.style(normalize({key:preset},'hero'));
    bind(saved||splash);preview=null;show('home');
@@ -312,10 +322,10 @@ export function creator({data,view,show,start,message,perform}){
  }
  $('create').onclick=open;$('cancelCreate').onclick=close;
  $('heroName').oninput=e=>draft.name=e.target.value;
- $('useBase').onclick=()=>{if(mode!=='quick')quick()};
+ $('useBase').onclick=()=>{if(mode!=='quick'){stashAnime();quick()}};
  $('useGLB').onclick=()=>{
    if(mode==='glb')return;
-   forgetPhoto();
+   stashAnime();forgetPhoto();
    if(data.appearance?.key&&saved?.style){displaySaved();return}
    mode='glb';panel.scrollTop=0;fields();status(studio?'Chọn Lạc Thanh Sương hoặc tạo mẫu mới.':'Nhập mô hình từ Humanoit để bắt đầu.');
  };
@@ -347,17 +357,30 @@ export function creator({data,view,show,start,message,perform}){
    try{const bytes=await f.arrayBuffer();if(active&&!busy)await useModel(bytes,'glb-'+crypto.randomUUID(),f.name.replace(/\.glb$/i,''))}
    catch{status('Không thể mở tệp đã chọn.',true)}
  };
- $('openEditor').onclick=()=>{
-   if(!studio){window.open('https://humanoit.dev/','_blank','noopener,noreferrer');return}
-   if(editor&&!editor.closed){editor.focus();return}
-   editor=window.open('/editor?tutien=1','_blank');
-   if(!editor)status('Hãy cho phép trình duyệt mở thẻ Humanoit.',true);
+ if(studio){
+   $('showStudio').hidden=false;
+   $('openEditor').textContent='Xưởng 3D';
+ }
+ $('leaveStudio').onclick=()=>$('studioDialog').close();
+ $('showStudio').onclick=$('openEditor').onclick=()=>{
+   if(busy||!active)return;
+   if(!studio){window.open('https://humanoit.dev/editor.html','_blank','noopener,noreferrer');return}
+   const frame=$('studioFrame');
+   $('studioDialog').showModal();
+   if(!editor){
+     frame.src='/tu-tien-studio?tutien=1';
+     editor=frame.contentWindow;
+   }
+   frame.focus();
  };
  window.addEventListener('message',e=>{
-   if(!studio||!editor||e.origin!==location.origin||e.source!==editor||e.data?.type!=='nttt.humanoit')return;
+   if(!studio||!editor||!$('studioDialog').open||e.origin!==location.origin||e.source!==editor||e.data?.type!=='nttt.humanoit')return;
    const raw=e.data.buffer,ok=active&&!busy&&raw instanceof ArrayBuffer&&raw.byteLength<=limit;
    e.ports[0]?.postMessage(ok);
-   if(ok)useModel(raw,'glb-'+crypto.randomUUID(),(e.data.name==='Untitled'?'Vân Du':e.data.name));
+   if(ok){
+     $('studioDialog').close();
+     useModel(raw,'glb-'+crypto.randomUUID(),(e.data.name==='Untitled'?'Vân Du':e.data.name));
+   }
  });
  $('zoomActor').onclick=()=>{view.cam.inspectZoom=view.cam.inspectZoom<.61?1:(draft.humanoit?.276:.255);view.cam.inspectYaw=0;zoomLabel()};
  $('rotateLeft').onclick=()=>view.cam.inspectYaw-=Math.PI/4;
@@ -375,7 +398,7 @@ export function creator({data,view,show,start,message,perform}){
    if(saved!==preview)saved?.dispose();
    if(splash!==preview)splash?.dispose();splash=null;
    saved=preview;preview=null;data.selected=id;data.appearance=normalize({...draft,name},id);
-   forgetPhoto();archive(data.appearance);pending=null;active=false;loading(false);start(data.zone);
+   animeDraft=null;forgetPhoto();archive(data.appearance);pending=null;active=false;loading(false);start(data.zone);
 
  };
  return {restore,open,close,clear,zoomLabel,get id(){return id},get height(){return (draft?.height||100)/100}};
