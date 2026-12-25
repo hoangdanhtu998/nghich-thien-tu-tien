@@ -1,6 +1,7 @@
 // Nghịch Thiên Tu Tiên · sculpted in metres, Y up. Each joint carries one batched surface.
 // The 4th–6th colour channels encode roughness, metalness and colour emission.
 import * as T from 'three';
+import {createAnimeRig} from './humanoit/anime.js';
 import {lineages,family} from './lineages.js';
 const PI=Math.PI, TAU=PI*2, {sin,cos,sqrt,abs,pow,exp}=Math;
 const mix=(a,b,t)=>a+(b-a)*t, clamp=x=>Math.max(0,Math.min(1,x)), G=x=>exp(-x*x);
@@ -73,9 +74,14 @@ class Batch extends T.Group {
  }
  tube(points,r,c,n=6,h=0){this.sweep(points.map(p=>[...p,r]),c,n,1,h)}
 }
-function build(key){
+export const colorsFor=key=>(lineages[key]?.palette??presets[family(key)]).slice();
+function build(key,look){
  const id=family(key),custom=lineages[key],gene=i=>custom?custom.seed(i):0;
- const [a,b,d,g,h,j,k,s,W,L]=custom?.palette??presets[id];
+ const palette=colorsFor(key);
+ if(look)for(const [i,field] of [[0,'coat'],[1,'lining'],[3,'trim'],[5,'jade'],[6,'hair']]){
+   if(/^#[\da-f]{6}$/i.test(look[field]))palette[i]=parseInt(look[field].slice(1),16)
+ }
+ const [a,b,d,g,h,j,k,s,W,L]=palette;
  const hero=id==='hero',ice=id==='ice',fire=id==='fire',brute=id==='brute',mage=id==='mage',bamboo=id==='bamboo',rogue=id==='shade';
  const female=hero||ice||mage,heavy=fire||brute,high=hero||ice||bamboo||fire;
  const robe=paint(a,.6,.05,.025), trim=paint(g,.28,.65,.14), hem=paint(h,.42,.2,.09), cloth=paint(b,.52,.1,.04),dark=paint(d,.56,.16,.035);
@@ -85,7 +91,7 @@ function build(key){
  const signs=[-1,1];
  // Facial planes. Every profile has independent jaw width/depth, brow,
  // orbital recesses, alae, philtrum, mouth and a sculpted lower lip.
- const jaw=custom?clamp(custom.jaw/122+.036*gene(1))*1.22:({hero:.94,shade:.97,brute:1.27,fire:1.2,ice:.865,mage:1.069,bamboo:1.03})[id];
+ const jaw=(look?.jaw/100||1)*(custom?clamp(custom.jaw/122+.036*gene(1))*1.22:({hero:.94,shade:.97,brute:1.27,fire:1.2,ice:.865,mage:1.069,bamboo:1.03})[id]);
  const fx=custom?custom.width/100+.045*gene(2):ice?.96:mage?1.037:hero?.995:brute?1.165:fire?1.095:rogue?.982:1.05;
  const slope=custom?.003+gene(3)*.0036:ice?.0055:mage?.0012:hero?.003:brute?.0048:fire?.005:rogue?.0038:.001;
  const sections=[
@@ -97,11 +103,32 @@ function build(key){
  }
  const faceXY=(x,y)=>{
    const X=abs(x),eye=G((X-.034)/.023);
-   return (custom?custom.nose/100+gene(4)*.14:mage?.91:ice?1.1:female?1:bamboo?1.32:brute?1.09:1.2)*(.011*G(x/.011)*G((y+.012)/.037)+.0137*G(x/.0116)*G((y+.034)/.011)+.0051*G((X-.01)/.006)*G((y+.038)/.006))
+   return (look?.nose/100||1)*(custom?custom.nose/100+gene(4)*.14:mage?.91:ice?1.1:female?1:bamboo?1.32:brute?1.09:1.2)*(.011*G(x/.011)*G((y+.012)/.037)+.0137*G(x/.0116)*G((y+.034)/.011)+.0051*G((X-.01)/.006)*G((y+.038)/.006))
     +.0038*G((X-.04)/.023)*G((y+.025)/.021)-.0038*eye*G((y-.001)/.012)+.0033*eye*G((y-.018)/.012)
     +.0038*G(x/.026)*G((y+.061)/.019)+.002*G(x/.017)*G((y+.093)/.009);
  };
  const zface=(x,y)=>{const [,w,front,back]=profile(y),r=clamp(abs(x)/(fx*w));return .5*(front+back+(front-back)*pow(1-pow(r,2.24),.5))+faceXY(x,y)};
+ const rig=look?.humanoit?createAnimeRig():null;
+ let blink=-1;
+ function sculpt(style){
+   const b=blink<0?0:blink;
+   rig.update({smile:style.smile/100,width:style.jaw/100,nose:style.nose/100,blinkLeft:b,blinkRight:b},s,
+    {iris:style.iris,eyeSize:style.eyes/100,tilt:style.tilt/100,browColor:heavy?'#40272a':'#523333',browDensity:style.brows});
+   root.scale.y=style.height/100;
+ }
+ if(rig){
+   rig.group.position.set(0,-.105,-.005);
+   rig.group.scale.set(.211*fx,.23,.214);
+   head.add(rig.group);
+   rig.shading({animeShading:{softness:75,faceLight:32,ink:37,warmth:55}});
+   sculpt(look);
+   for(const side of signs)if(!heavy){
+     const x=side*.095*fx;
+     head.ball([x,-.036,.006],[.0045,.0052,.0045],trim);
+     head.tube([[x,-.036,.006],[x*1.16,-.068,.022],[x*1.16,-.084,.026]],.001,trim);
+     head.sweep([[x*1.16,-.074,.026,0],[x*1.16,-.092,.026,.006],[x*1.16,-.12,.026,0]],jade,6);
+   }
+ }else{
  const faceN=high?120:76;
  head.grid(faceN,high?96:56,(u,v)=>{
   const y=mix(-.112,.126,v),[,w,f,r]=profile(y),q=u*TAU,x=w*fx*sin(q);
@@ -161,6 +188,7 @@ function build(key){
  };
  for(const side of signs)head.grid(26,4,(u,v)=>lipPoint(u,v,side),(u,v)=>lerp(lips,skin,.12*side+.13+.18*(1-sin(PI*u))+.04*v));
  head.sweep(Array.from({length:17},(_,i)=>{const [x,y,z]=lipPoint(i/16,0,1);return [x,y,z+.00029,.0006*sin(i*PI/16)]}),shade(lips,.24),5);
+ }
  if(mage){
   const arc=Array.from({length:19},(_,i)=>{const q=i/18*3.67-.26;return [-.009*cos(q),.044-.01*sin(q),.093,.0002+.0024*sin(PI*i/18)];});
   head.sweep(arc,trim,6,.55);
@@ -199,22 +227,22 @@ function build(key){
        ],m===1?lock:hair,7,.53,15);
      }
    }
-   if((rogue||brute)&&(!custom||custom.n%3===1)){
+   if(!rig&&(rogue||brute)&&(!custom||custom.n%3===1)){
     // Black silk lower-face wrap and tied ends.
     head.sweep([[.08*side,-.015,-.03,.009],[.082*side,-.045,-.085,.012],[.151*side,-.11,-.19,.018],[.19*side,-.146,-.26,0]],cloth,6,.2,7);
    }
-   if((bamboo||fire)&&(!custom||custom.age>=38)){
+   if(!rig&&(bamboo||fire)&&(!custom||custom.age>=38)){
      for(let m=0;m<4;m++)head.sweep([[.016*side,-.051,.088,.004],[.044*side,-.069-.004*m,.07,.009],[(.079+.004*m)*side,-.12,.054,.005],[.087*side,-.18+.01*m,.008,.0001]],m%2?lock:hair,7,.48,9);
    }
  }
- if((rogue||brute)&&(!custom||custom.n%3===1)){
+ if(!rig&&(rogue||brute)&&(!custom||custom.n%3===1)){
   head.grid(28,7,(u,v)=>{
     const q=(u-.5)*PI*1.1;
     return [sin(q)*fx*(.084-.022*v),-.018-.098*v-.015*abs(sin(q)),cos(q)*(.107-.028*v)+.002*cos(v*PI*5)]
   },(u,v)=>lerp(dark,cloth,.15+.12*sin(v*17)));
   head.sweep([[-.025,-.036,.101,.0001],[0,-.049,.104,.004],[.025,-.036,.101,.0001]],trim,5);
  }
- if(brute&&(!custom||custom.n%3===1)){
+ if(!rig&&brute&&(!custom||custom.n%3===1)){
    for(let i=-3;i<=3;i++){
      const a=i*.327,x=.085*fx*sin(a),z=.113*cos(a);
      head.sweep([[x,-.036,z,.011],[x*.89,-.066,z*.98,.013],[x*.64,-.111+.016*abs(i),z*.86,.001]],i===0?trim:i%2?shade(trim,.4):dark,5,.35);
@@ -253,7 +281,7 @@ function build(key){
    head.lathe([[.026,.262,.262,-.018],[.034,.262,.262,-.018]],trim,60);
    for(let n=0;n<24;n++){const q=TAU*n/24;head.tube([[.259*sin(q),.036,.259*cos(q)-.018],[.129*sin(q),.11,.129*cos(q)-.018],[.067*sin(q),.176,.067*cos(q)-.018]],.0018,trim,4)}
    for(const side of signs)head.tube([[.106*side,.089,.009],[.081*side,-.028,.027],[.036*side,-.109,.044],[0,-.135,.048],[.02*side,-.236,.094]],.003,dark);
-   for(let m=-3;m<=3;m++)head.sweep([[m*.012,-.076,.072,.011],[m*.009,-.12,.083,.012],[m*.006,-.207+.004*m,.087,.006],[m*.01,-.244,.073,.0001]],m%2?lock:hair,7,1,8);
+   if(!rig)for(let m=-3;m<=3;m++)head.sweep([[m*.012,-.076,.072,.011],[m*.009,-.12,.083,.012],[m*.006,-.207+.004*m,.087,.006],[m*.01,-.244,.073,.0001]],m%2?lock:hair,7,1,8);
  }else if(heavy&&(!custom||custom.n%2===1)){
    for(let side of signs){
     head.sweep([[.06*side,.031,.023,.037],[.108*side,.074,.008,.028],[.13*side,.12,.002,.022],[(fire?.17:.129)*side,fire?.219:.153,.055,.0001]],(u,v)=>lerp(leather,fire?jade:trim,pow(v,2)),8,1,11);
@@ -596,7 +624,12 @@ function build(key){
    chest.scale.set(1,.95+(p.height-156)*.0039,1);
  }
  root.finish();
+ if(look){const height=(look.height/100)||1;root.scale.y=height;}
  function pose(t,run=0,phase=-1,dash=0){
+   if(rig){
+     const next=clamp(1-abs((t%4.7)-3.8)/.105);
+     if(next!==blink){blink=next;sculpt(look)}
+   }
    const stride=sin(t*10.65)*run;
    const active=phase>=0;
    const wind=active?sin(PI*clamp(phase/.42)):0;
@@ -639,9 +672,9 @@ function build(key){
    grip.rotateY(-.4+.48*action);
  }
  pose(0);
- return {root,pose,dispose(){root.traverse(node=>node.geometry?.dispose())}};
+ return {root,pose,sculpt:rig?sculpt:null,dispose(){rig?.dispose();root.traverse(node=>node.geometry?.dispose())}};
 }
-export function makeFighter(id){
+export function makeFighter(id,look){
  if(!presets[id]&&!lineages[id])throw Error('Unknown fighter '+id);
- return build(id);
+ return build(id,look);
 }

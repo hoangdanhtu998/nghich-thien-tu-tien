@@ -12,10 +12,11 @@ export function createLightRig(scene,renderer){
   const filter=new T.PMREMGenerator(renderer);
   const env=filter.fromScene(studio,.02,.1,30,{size:64});filter.dispose();
   scene.environment=env.texture;scene.environmentIntensity=.31;
-  return (camera,target,flame,close)=>{
+  // gain: hệ số đèn chính theo đạo vận của môn phái (mặc định 1).
+  return (camera,target,flame,close,gain=1)=>{
     key.position.copy(camera.position).add(new T.Vector3(2,1.4,1));
     key.target.position.copy(target);
-    key.intensity=close?.72:.51;
+    key.intensity=(close?.72:.51)*gain;
     fill.position.copy(target);fill.position.y=1.4;fill.position.z+=.77;fill.position.x-=.37;
     fill.intensity=Math.min(1.82,flame*.19);
   };

@@ -1,3 +1,4 @@
+import {creator} from './creator.js';
 import {dao} from './dao.js';
 import {family,lineages} from './lineages.js';
 import {art} from './van-kiep/arts.js';
@@ -6,6 +7,7 @@ import {stage} from './stage.js';
 import {Battle,freshRecord,accrue,save,realms,rankNames,roster,arts,rate,price,upgradeNames,clamp} from './battle.js';
 import {soundscape} from './sound.js';
 import {register,login,logout,session,fetchSave,queue,flush,SAVE_KEY} from './cloud.js';
+import {LEVELS,getLevel,getLevelKey,setLevelKey,getCustom,setCustom,getFpsCap,setFpsCap,getShowFps,setShowFps} from './quality.js';
 
 const $=id=>document.getElementById(id);
 const query=new URLSearchParams(location.search);
@@ -37,6 +39,8 @@ function cue(kind,source){
   if(data.sound)soundtrack.play(kind==='spell'?'bolt':kind);
 }
 const battle=new Battle(data,cue);
+const maker=creator({data,view,show,start,message,perform(){actionStart=clock;view.fx.clear();cam.inspectZoom=1.14;}});
+if(!proof)maker.restore();
 const legacy=dao({battle,data,modal,choice,close,hud,message,start,sync});
 $('schoolMenu').onclick=legacy.show;
 $('inherit').onclick=legacy.inherit;
@@ -104,11 +108,15 @@ function hud(){
   }
 }
 function sync(){
-  for(const name of ['home','combat','codex'])$(name).hidden=screen!==name;
+  for(const name of ['home','combat','codex','creator'])$(name).hidden=screen!==name;
   $('shade').hidden=screen==='combat';
   $('camera').hidden=$('menu').hidden=screen!=='combat';
   $('sound').textContent=data.sound?'Âm thanh · Bật':'Âm thanh · Tắt';
-  $('go').textContent=data.started?'Tiếp tục tu luyện':'Vào sơn môn';
+  $('go').textContent=data.started?'Tiếp tục tu luyện':'Tạo nhân vật';
+  $('create').hidden=!data.started;
+  $('create').textContent=data.appearance?'Chỉnh nhân vật':'Tạo nhân vật';
+  $('heroTitle').hidden=!data.appearance;$('heroTitle').textContent=data.appearance?.name||'';
+  if(screen==='home'&&data.appearance)$('welcome').textContent=data.appearance.name+'　·　'+rankNames[battle.level]+'　·　'+number(data.stones)+' linh thạch';
   if(screen==='codex'){
     const [name,role,weapon,bio]=roster[users[profile]];
     $('role').textContent=role;$('name').textContent=name;
@@ -161,13 +169,50 @@ function upgrade(){
   });
   choice('Trở lại trận',close,'gold');
 }
+function graphics(){
+  const current=getLevelKey(),q=getLevel(),custom=Object.keys(getCustom()).length>0;
+  modal('graphics','Đồ họa',custom?'Tùy chỉnh · đã đè lên preset':'Chọn cấp hiển thị',
+    '<p>Cấp Thấp giảm độ phân giải và tắt bóng, hợp máy yếu. Cấp Cao giữ chất lượng đầy đủ. Đổi chống răng cưa cần tải lại trang.</p>');
+  for(const [key,level] of Object.entries(LEVELS)){
+    const active=key===current&&!custom;
+    choice((active?'✓ ':'')+level.name+' · '+level.desc,()=>{
+      setLevelKey(key);graphics();
+      message('Đã chọn '+level.name+'. Tải lại trang để áp dụng đầy đủ.');
+    },active?'gold':'');
+  }
+  choice('Bóng · '+(q.shadows?'bật':'tắt'),()=>{
+    setCustom({shadows:!q.shadows});graphics();message('Đã lưu. Tải lại trang để áp dụng.');
+  });
+  choice('Cỡ bóng · '+q.shadowSize+' px',()=>{
+    const order=[512,1024,2048];
+    setCustom({shadowSize:order[(order.indexOf(q.shadowSize)+1)%order.length]});
+    graphics();message('Đã lưu. Tải lại trang để áp dụng.');
+  });
+  choice('Tỉ lệ hiển thị · '+Math.round(q.scale*100)+'%',()=>{
+    const order=[.6,.85,1];
+    const i=order.findIndex(v=>Math.abs(v-q.scale)<.01);
+    setCustom({scale:order[(i+1)%order.length]});
+    graphics();message('Đã lưu. Tải lại trang để áp dụng.');
+  });
+  choice('Khử răng cưa · '+(q.aa?'bật':'tắt'),()=>{
+    setCustom({aa:!q.aa});graphics();message('Đã lưu. Tải lại trang để áp dụng.');
+  });
+  const cap=getFpsCap(),showFps=getShowFps();
+  choice('Giới hạn FPS · '+(cap?cap+' FPS':'không giới hạn'),()=>{
+    const order=[0,30,60];
+    setFpsCap(order[(order.indexOf(cap)+1)%order.length]);graphics();
+  });
+  choice((showFps?'✓ ':'')+'Hiện bộ đếm FPS',()=>{setShowFps(!showFps);graphics();},showFps?'gold':'').disabled=false;
+  choice('VSync · luôn bật trên bản web, trình duyệt quản lý',()=>{}).disabled=true;
+  choice('Trở lại',close);
+}
 function instructions(){
   modal('help','Cách chơi','Nghịch Thiên Tu Tiên',
   '<p><b>Treo máy.</b> Tự chiến tự tìm địch, né và đánh. Qua ba đợt, bạn có thể tiếp tục luyện hoặc thách đấu trấn thủ. Dùng linh thạch để nâng kiếm ý và mở cảnh giới.</p>'+
   '<p><b>Đánh tay.</b> WASD hoặc phím mũi tên để đi, J chém, K lướt, L tung tuyệt kỹ. Chạm vào sân để chém theo hướng đó. Né vòng đỏ trước khi nó đầy. Trên điện thoại, dùng cần bên trái.</p>'+
   '<p><b>Góc nhìn.</b> Kéo để xoay, lăn chuột để thu phóng. C đổi camera, U mở tu luyện, Esc tạm dừng.</p>'+
   '<p><b>Vạn Kiếp.</b> Bấm B để mở Đạo đồ, chọn môn phái và luyện đan. M đổi tọa kỵ. Phím 1, 2, 3 dùng chiêu từ Bí các. Giữ Shift để nhập chuỗi sáu phím, cách nhau 65–460 ms. G kích nổ khôi lỗi. Cảnh giới trong Đạo đồ tăng sinh lực và sức đánh, độc lập với bậc công pháp.</p>'+
-  '<p>Tiến độ và công pháp lưu trên trình duyệt. Khi vắng mặt nhận '+rate(data)+' linh thạch/phút, tối đa 8 giờ. Trận mới bắt đầu từ đợt đầu.</p>');
+  '<p>Tiến độ và công pháp lưu trên trình duyệt. Khi vắng mặt nhận '+rate(data)+' linh thạch/phút, tối đa 72 giờ. Trận mới bắt đầu từ đợt đầu.</p>');
   choice('Đã hiểu',close,'gold');
 }
 function pause(){
@@ -193,8 +238,8 @@ function select(i){
   view.fx.clear();sync();
 }
 $('gallery').onclick=()=>{show('codex');select(Math.max(0,users.indexOf(data.selected)));};
-$('choose').onclick=()=>{data.selected=users[profile];start(data.zone);};
-$('go').onclick=()=>start(data.zone);
+$('choose').onclick=()=>{maker.clear();data.selected=users[profile];start(data.zone);};
+$('go').onclick=()=>data.started?start(data.zone):maker.open();
 
 function accountView(msg=''){
   const s=session();
@@ -230,6 +275,7 @@ $('face').onclick=()=>{cam.inspectZoom=cam.inspectZoom<.6?1:.285;cam.inspectYaw=
 $('perform').onclick=()=>{actionStart=clock;view.fx.clear();cam.inspectZoom=({ice:1.55,mage:1.54,fire:1.68,brute:1.58,bamboo:1.42}[family(users[profile])]??1.31);sync();};
 $('sound').onclick=()=>{data.sound=!data.sound;if(data.sound)soundtrack.play('wind');else soundtrack.stop();save(data);sync();};
 $('guide').onclick=instructions;$('menu').onclick=pause;
+$('graphics').onclick=graphics;
 $('dismiss').onclick=close;$('upgrade').onclick=upgrade;$('camera').onclick=cycleCamera;
 $('auto').onclick=()=>{data.auto=!data.auto;battle.manual=0;save(data);hud();};
 $('boss').onclick=()=>{resetLabels();view.fx.clear();battle.summon();hud();};
@@ -242,6 +288,7 @@ const codes={KeyJ:'cut',KeyK:'dash',KeyL:'storm'};
 window.addEventListener('keydown',e=>{
   if(e.repeat)return;
   const code=e.code;
+  if(screen==='creator'){if(code==='Escape')maker.close();return;}
   if(code==='Escape'){
     if(dialog){if(dialog!=='end')close();}
     else if(screen==='combat')pause();else show('home');
@@ -296,7 +343,7 @@ $('scene').onpointerup=e=>{
 $('scene').onwheel=e=>{
   e.preventDefault();
   if(screen==='combat')cam.zoom=clamp(cam.zoom*Math.exp(e.deltaY*.001),.52,1.65);
-  else{cam.inspectZoom=clamp(cam.inspectZoom*Math.exp(e.deltaY*.001),.22,1.5);sync();}
+  else{cam.inspectZoom=clamp(cam.inspectZoom*Math.exp(e.deltaY*.001),.22,1.5);sync();if(screen==='creator')maker.zoomLabel();}
 };
 function stopStick(){
   stick.x=stick.z=0;$('stick').firstChild.style.transform='';
@@ -329,9 +376,19 @@ document.addEventListener('visibilitychange',()=>{
   if(amount)message('Bế quan · +'+number(amount)+' linh thạch');
   if(data.sound&&data.started)soundtrack.play('wind');
 });
+let lastFrame=0,fpsSince=0,fpsCount=0;
 function loop(now){
   requestAnimationFrame(loop);
   if(document.hidden)return;
+  const cap=getFpsCap();
+  if(cap&&lastFrame&&now-lastFrame<1000/cap-2)return;
+  lastFrame=now;
+  fpsCount++;
+  if(now-fpsSince>=1000){
+    const show=getShowFps();$('fps').hidden=!show;
+    if(show)$('fps').textContent=Math.round(fpsCount*1000/(now-fpsSince))+' FPS';
+    fpsCount=0;fpsSince=now;
+  }
   const dt=previous?clamp((now-previous)/1000,0,.38):0;previous=now;
   if(now>noticeUntil)$('notice').hidden=true;
   if(dialog)return;
@@ -346,13 +403,14 @@ function loop(now){
     renderLabels();hud();
     if(battle.ended)end();
   }else{
-    const id=screen==='codex'?users[profile]:data.selected;
+    const creating=screen==='creator';
+    const id=screen==='codex'?users[profile]:creating?maker.id:data.selected;
     const t=clock-actionStart;
     if(t>=.42&&old-actionStart<.42){
       view.fx.event('slash',{x:0,z:0,yaw:cam.inspectYaw-.485,id},clock);
       if(data.sound)soundtrack.play(({ice:'bolt',mage:'bolt',fire:'storm',bamboo:'dash',brute:'hit'})[family(id)]||'slash');
     }
-    view.draw({t:clock,arena:screen==='codex'?({ice:1,fire:2}[family(id)]??0):data.zone,profile:id,phase:t<=1?t:-1,portrait:screen==='codex'});
+    view.draw({t:clock,arena:screen==='codex'?({ice:1,fire:2}[family(id)]??0):data.zone,profile:id,phase:t<=1?t:-1,portrait:screen==='codex'||creating,custom:screen!=='codex',creating,stature:creating?maker.height:1});
   }
 }
 if(proof){

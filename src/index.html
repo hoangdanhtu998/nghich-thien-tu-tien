@@ -18,8 +18,10 @@
     <p class="poem">Một kiếm rẽ mây, mở lối lên trời.</p>
     <nav>
       <button class="gold" id="go">Vào sơn môn</button>
-      <button id="gallery">Đồ giám nhân vật</button>
+      <button id="create">Tạo nhân vật</button>
+      <button id="gallery">Chọn nhân vật có sẵn</button>
       <button id="guide">Cách chơi</button><button id="inherit">Nhập tiến độ cũ</button>
+      <button id="graphics">Đồ họa</button>
       <button id="account">Tài khoản</button>
     </nav>
     <div id="accountBox" hidden>
@@ -37,6 +39,29 @@
     </div>
     <p id="welcome"></p>
   </section>
+  <section id="creator" hidden aria-label="Tạo nhân vật">
+    <div class="maker">
+      <div class="makerTop"><small>Thiên Sơn　 /　 Nhập môn</small><button id="cancelCreate">‹ Trở về</button></div>
+      <h2>Tạo nhân vật</h2>
+      <div class="makerTabs"><button id="useAnime" aria-pressed="false">Humanoit</button><button id="useBase" aria-pressed="true">Tạo nhanh</button><button id="useGLB" aria-pressed="false">Editor · GLB</button></div>
+      <div class="makerFields">
+        <div id="humanoidOptions" hidden>
+          <button id="lac" hidden>✦　Lạc Thanh Sương</button>
+          <div class="importLine"><button id="openEditor">Mở Humanoit ↗</button><button id="importActor">Nhập GLB</button></div>
+          <input type="file" id="modelFile" hidden accept=".glb,model/gltf-binary">
+          <p id="importHelp"></p>
+        </div>
+        <label>Đạo hiệu<input type="text" id="heroName" maxlength="26" autocomplete="off" spellcheck="false" placeholder="Nhập tên nhân vật"></label>
+        <label><span id="baseLabel">Ngoại hình và kỹ năng</span><select id="bodyPreset"></select></label>
+        <div id="faceLooks" hidden><button data-face="0">Thanh Liên</button><button data-face="1">Tuyết Ảnh</button><button data-face="2">Đan Hà</button></div>
+        <div id="features"></div>
+        <div class="swatches" id="dyes"></div>
+        <div class="makerStatus" id="makerStatus" role="status"></div>
+      </div>
+      <div class="makerFoot"><button id="resetLook">Đặt lại</button><button id="confirmCreate" class="gold">Lưu và vào trận　→</button></div>
+    </div>
+    <div class="inspectTools"><button id="rotateLeft" aria-label="Xoay trái">↶</button><button id="zoomActor">Cận mặt</button><button id="testActor">Thử chiêu</button><button id="rotateRight" aria-label="Xoay phải">↷</button></div>
+  </section>
   <section id="codex" hidden>
     <small id="role"></small><h2 id="name"></h2>
     <div class="flourish">◆</div>
@@ -47,7 +72,7 @@
   <section id="combat" hidden>
     <div id="vitals" class="glass">
       <div class="crest">劍</div>
-      <div class="info"><b id="rank"></b><span id="life"></span><div class="meter"><i id="health"></i></div>
+      <div class="info"><div id="heroTitle" hidden></div><b id="rank"></b><span id="life"></span><div class="meter"><i id="health"></i></div>
       <div id="progress"><span id="exp"></span><span id="reward"></span></div></div>
     </div>
     <div id="location" class="glass"><small id="chapter"></small><h3 id="place"></h3><span id="wave"></span><div id="bossbar" class="meter" hidden><i></i></div></div>
@@ -73,6 +98,7 @@
   </section>
   <div id="utility"><button id="sound"></button><button id="camera">Góc nhìn</button><button id="menu">Tạm dừng</button></div>
   <div id="notice" role="status" hidden></div>
+  <span id="fps" hidden style="position:fixed;top:8px;left:8px;z-index:50;font:12px monospace;color:#d7fff4;background:#0009;padding:2px 6px;border-radius:4px;pointer-events:none"></span>
   <div id="veil" hidden><section id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
     <button id="dismiss" aria-label="Đóng">×</button>
     <small id="dialogType"></small><h2 id="dialogTitle"></h2><div id="content"></div>

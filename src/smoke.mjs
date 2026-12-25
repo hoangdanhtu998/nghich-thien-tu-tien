@@ -9,8 +9,8 @@ try{
  page.setDefaultTimeout(65000);
  await page.goto(pathToFileURL(resolve('../Nghich-Thien-Tu-Tien.html')).href);
  await page.waitForFunction(()=>window.__frameReady===true);
- assert.equal(await page.locator('#go').innerText(),'Vào sơn môn');
- await page.locator('#go').click();
+ assert.equal(await page.locator('#go').innerText(),'Tạo nhân vật');
+ await page.locator('#go').click();await page.locator('#confirmCreate').click();
  await page.waitForFunction(()=>document.querySelector('#tags .tag'));
  await page.keyboard.press('Escape');
  await page.getByRole('heading',{name:'Tạm dừng'}).waitFor();

@@ -3,6 +3,7 @@ import {art,inside,applyArt} from './van-kiep/arts.js';
 import {lineages,family} from './lineages.js';
 import {queue} from './cloud.js';
 import {bonuses,activeBeast,reconcile,dropTreasure,rarities} from './cultivation.js';
+import {idleGain} from './idle.js';
 export const realms = [
   {name:'Vân Đài', boss:'bamboo', chapter:'I', title:'Sơn môn', hp:615, hue:0x9fffe3},
   {name:'Tuyết Lĩnh', boss:'ice', chapter:'II', title:'Hàn vực', hp:1460, hue:0x93dfff},
@@ -56,8 +57,7 @@ export function save(data){
 }
 export function accrue(data, now=Date.now()){
   if(!data.started)return 0;
-  const seconds=clamp((now-data.last)/1000,0,28800);
-  const gained=Math.floor(seconds*rate(data)/60);
+  const {seconds,gained}=idleGain(rate(data),data.last,now);
   if(gained){trace(data,seconds);data.stones+=gained;data.last=now;save(data);}
   return gained;
 }

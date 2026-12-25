@@ -32,7 +32,7 @@ if(process.argv.includes('--fast')){await browser.close();process.exit(errs.leng
 await open('#next');await snap('vk-shade');
 await open('#prev',false);await open('#perform',false);
 await open(null,true,220);await open(null,true,223);await snap('vk-strike');
-await open('#back',false);await open('#go',false);
+await open('#back',false);await open('#go',false);await open('#confirmCreate',false);
 await page.evaluate(()=>{const b=inspection.battle;for(let i=0;i<185;i++)b.tick(1/60,{x:0,z:0});frame()});
 await snap('vk-fight');
 const sound=await page.evaluate(()=>clips.map(clip=>[clip.readyState,clip.duration,clip.currentTime]));

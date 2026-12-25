@@ -499,7 +499,14 @@ export function createWorld(scene,zone=0){
   for(const item of [...root.children])if(!item.isLight)(item===court?close:far).add(item);
   close.add(motes);
   root.add(far,close);
+  const baseHorizon=horizon.clone(),baseZenith=zenith.clone();
   return {far,close,
+    // Đạo vận: pha màu chân trời và thiên đỉnh về phía màu môn phái. Gọi lại với cùng màu thì không đổi thêm.
+    tint(hex,amount=.35){
+      const c=new T.Color(hex);
+      horizon.copy(baseHorizon).lerp(c,amount);
+      zenith.copy(baseZenith).lerp(c,amount*.6);
+    },
     update(t,camera){u.time.value=t;},
     dispose(){
       root.removeFromParent();
