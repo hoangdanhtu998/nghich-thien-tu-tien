@@ -142,3 +142,59 @@ button{pointer-events:auto;cursor:pointer;touch-action:manipulation;font:inherit
 .makerFields{padding-right:6px}
 @media(max-width:410px){.makerTabs button{font-size:13px}#faceLooks button{font-size:12px}}
 
+
+/* In-game Humanoit controls */
+#atelierTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:3px;border-radius:5px;background:#0015198c;margin:0 0 12px}
+#atelierTabs button{padding:7px 2px;background:transparent;border:1px solid transparent;color:#afcdca;font-size:14px}
+#atelierTabs [aria-pressed=true]{background:#20524e;border-color:#7bcab44d;color:#e1fff1;box-shadow:0 2px 8px #0002}
+#photoPane{margin-bottom:10px}
+#pickPortrait,#referenceSummary{width:100%;display:flex;align-items:center;text-align:left;gap:12px;color:#cafce9;padding:12px 13px;background:linear-gradient(114deg,#205750,#103a3c);border:1px solid #78c6ae80;border-radius:5px}
+#pickPortrait svg{flex-shrink:0;color:#88e7c9}
+#pickPortrait svg:last-child{margin-left:auto}
+#pickPortrait b,#referenceSummary b{display:block;font-size:15px;letter-spacing:.015em;font-weight:600}
+#pickPortrait em{display:block;font:12px/1.4 system-ui;color:#c2e6dc;margin-top:2px}
+.photoInfo{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:12px;line-height:1.5;color:#b5cbc6}
+#photoHint[data-state=error]{color:#ffb8a2}
+#photoHint[data-state=busy]{color:#ffe3a7}
+#photoCancel{margin-left:auto;font-size:13px;padding:4px 9px}
+#referenceSummary{gap:11px;padding:8px 9px}
+#viewPoints{padding:0;line-height:0;flex:none;overflow:hidden;border-radius:4px}
+#photoSmall{width:69px;height:69px}
+.photoActions{display:flex;flex-wrap:wrap;gap:2px 12px}
+.photoActions button,#photoClear{background:none;border:0;color:#ffe2a7;font-size:13px;padding:4px 0}
+#photoClear{font-size:12px;color:#b4d8ce;padding:0}
+#photoDialog{width:min(460px,93vw,80dvh);border:1px solid #c6bc8d94;pointer-events:auto;color:#fff0cc;background:#0c292b;box-shadow:0 25px 80px #00111199;border-radius:8px;padding:14px}
+#photoDialog::backdrop{background:#021719ba}
+#photoDialog>div{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+#photoTitle{font-size:23px}
+#closePhoto{padding:0 9px;font-size:23px}
+#photoMap{display:block;width:100%;border-radius:4px;margin-bottom:12px}
+#togglePoints{display:block;margin:auto;font-size:14px;padding:7px 18px}
+#haircut,#dress{display:block;margin-top:6px;width:100%;max-width:100%;font:14px system-ui;padding:10px;color:#f4f1df;background:#071f24;border:1px solid #95b9ab60;border-radius:4px}
+.dressColors{display:flex;gap:5px;margin-bottom:12px}
+.dressColors button{flex:1;padding:8px 3px;color:#f6e4bd;font-size:13px}
+#hairTints button:before,#themes button:before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;border:1px solid #ddd7;margin-right:6px;background:var(--sample,#307c71)}
+#hairTints button:nth-child(1){--sample:#181629}
+#hairTints button:nth-child(2){--sample:#e0e8fa}
+#hairTints button:nth-child(3),#themes button:nth-child(2){--sample:#ac3d47}
+#themes button:nth-child(3){--sample:#dfb469}
+#creator .makerFields{overscroll-behavior:contain;min-height:0}
+#features label{grid-template-columns:101px minmax(44px,1fr) 37px;line-height:1.25}
+#features input{min-height:18px}
+#features details{margin:10px 0 4px}
+#features summary{cursor:pointer;color:#e0c79c;font-size:13px;padding:6px 0}
+#creator .makerTabs button{font-size:14px}
+#creator .swatches label{max-width:112px}
+@media(max-aspect-ratio:92/100),(max-height:700px){
+ #atelierTabs{padding:2px;margin:0 0 7px}#atelierTabs button{padding:4px 1px;font-size:13px}
+ #pickPortrait{padding:8px 10px;gap:9px}#pickPortrait b{font-size:14px}
+ #pickPortrait em,.photoInfo{font-size:11px}
+ #photoPane{margin-bottom:6px}#features label{margin:7px 0}
+ #creator .makerTabs button{font-size:13px}#viewPoints canvas{width:56px;height:56px}
+}
+@media(max-width:370px),(max-width:810px) and (orientation:landscape){
+ #pickPortrait svg:last-child{display:none}.dressColors button{font-size:12px}
+ #referenceSummary{gap:6px}.photoActions{gap:1px 7px}.photoActions button{font-size:12px}
+ #pickPortrait em{font-size:11px}
+}
+

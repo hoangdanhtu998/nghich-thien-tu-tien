@@ -43,8 +43,25 @@
     <div class="maker">
       <div class="makerTop"><small>Thiên Sơn　 /　 Nhập môn</small><button id="cancelCreate">‹ Trở về</button></div>
       <h2>Tạo nhân vật</h2>
-      <div class="makerTabs"><button id="useAnime" aria-pressed="false">Humanoit</button><button id="useBase" aria-pressed="true">Tạo nhanh</button><button id="useGLB" aria-pressed="false">Editor · GLB</button></div>
+      <div class="makerTabs"><button id="useAnime" aria-pressed="false">Humanoit</button><button id="useBase" aria-pressed="true">Tạo nhanh</button><button id="useGLB" aria-pressed="false">Nhập GLB</button></div>
+      <div id="atelierTabs" aria-label="Chỉnh ngoại hình" hidden>
+        <button data-part="face" aria-pressed="true">Mặt</button><button data-part="body">Dáng</button><button data-part="hair">Tóc</button><button data-part="robe">Y phục</button>
+      </div>
       <div class="makerFields">
+        <div id="photoPane" hidden>
+          <input hidden id="faceFile" type="file" accept="image/jpeg,image/png,image/webp">
+          <button id="pickPortrait">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3M8 9v2m8-2v2m-4-1v3l-1 .5M9 16q3 2 6 0"/></svg>
+            <span><b>Tạo mặt từ ảnh</b><em>Chọn ảnh chính diện, chỉ có một người</em></span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></svg>
+          </button>
+          <div id="referenceSummary" hidden>
+            <button id="viewPoints" aria-label="Xem điểm nhận diện"><canvas id="photoSmall" width="156" height="156"></canvas></button>
+            <div><b id="matchCount"></b><div class="photoActions"><button id="photoInspect">Xem điểm</button><button id="photoChange">Đổi ảnh</button><button id="photoUndo">Hoàn tác</button></div>
+            <button id="photoClear">Gỡ ảnh, giữ khuôn mặt</button></div>
+          </div>
+          <div class="photoInfo"><span id="photoHint" role="status"></span><button id="photoCancel" hidden>Hủy</button></div>
+        </div>
         <div id="humanoidOptions" hidden>
           <button id="lac" hidden>✦　Lạc Thanh Sương</button>
           <div class="importLine"><button id="openEditor">Mở Humanoit ↗</button><button id="importActor">Nhập GLB</button></div>
@@ -54,12 +71,25 @@
         <label>Đạo hiệu<input type="text" id="heroName" maxlength="26" autocomplete="off" spellcheck="false" placeholder="Nhập tên nhân vật"></label>
         <label><span id="baseLabel">Ngoại hình và kỹ năng</span><select id="bodyPreset"></select></label>
         <div id="faceLooks" hidden><button data-face="0">Thanh Liên</button><button data-face="1">Tuyết Ảnh</button><button data-face="2">Đan Hà</button></div>
+        <div id="garbTools" hidden>
+          <label>Kiểu y phục<select id="dress"></select></label>
+          <div class="dressColors" id="themes"><button data-theme="0">Bích Ngọc</button><button data-theme="1">Hồng Liên</button><button data-theme="2">Huyền Kim</button></div>
+        </div>
+        <div id="hairTools" hidden>
+          <label>Kiểu tóc<select id="haircut"><option value="auto">Theo mẫu nhân vật</option><option value="flow">Tóc dài buộc cao</option><option value="bun">Búi gọn</option><option value="twin">Song hoàn</option><option value="fringe">Tóc mái lệch</option></select></label>
+          <div id="hairTints" class="dressColors"><button data-tint="#181629">Mực tàu</button><button data-tint="#e0e8fa">Bạch kim</button><button data-tint="#863c47">Đỏ rượu</button></div>
+        </div>
         <div id="features"></div>
         <div class="swatches" id="dyes"></div>
         <div class="makerStatus" id="makerStatus" role="status"></div>
       </div>
       <div class="makerFoot"><button id="resetLook">Đặt lại</button><button id="confirmCreate" class="gold">Lưu và vào trận　→</button></div>
     </div>
+    <dialog id="photoDialog" aria-labelledby="photoTitle">
+      <div><h3 id="photoTitle">Điểm nhận diện</h3><button id="closePhoto" aria-label="Đóng">×</button></div>
+      <canvas id="photoMap" width="550" height="550" aria-label="Ảnh tham chiếu và các điểm khuôn mặt"></canvas>
+      <button id="togglePoints" aria-pressed="true">Ẩn điểm</button>
+    </dialog>
     <div class="inspectTools"><button id="rotateLeft" aria-label="Xoay trái">↶</button><button id="zoomActor">Cận mặt</button><button id="testActor">Thử chiêu</button><button id="rotateRight" aria-label="Xoay phải">↷</button></div>
   </section>
   <section id="codex" hidden>

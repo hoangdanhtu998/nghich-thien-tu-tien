@@ -95,7 +95,7 @@ function eye(group,side,depth,inks){
   // Use the same depth function for lids and cornea. The latter recedes
   // into the outline so a lowered lid never cuts through the iris.
   function put(attr,k,u,v,offset){
-    const x=side*(center+radius*eyeSize*u),y=level+radius*eyeSize*v+tilt*u*.012
+    const x=side*(center*eyeSpace+radius*eyeSize*u),y=level+radius*eyeSize*v+tilt*u*.012
     attr.setXYZ(k,x,y,depth(x,y)+offset)
   }
   function commit(mesh){
@@ -129,14 +129,15 @@ function eye(group,side,depth,inks){
   const flick=line('outer lash',inks.lash,.0056)
   const fold=line('lid crease',inks.crease,.003)
   const brow=line('brow',inks.brow,.003,.037)
-  let lastBlink,lastRaise,lastSmile,lastStyle,eyeSize=1,tilt=0
+  let lastBlink,lastRaise,lastSmile,lastStyle,eyeSize=1,tilt=0,eyeSpace=1
   return (channels,style)=>{
     const density=(style.browDensity??68)/68,length=(style.browLength??0)*.01
     const lashes=style.creatorLashes,upper=style.lashStyle==='none'?0:.5+(lashes?.UpperLength??.5)
     const thickness=upper>0?.5+(lashes?.FibreWidth??.5):0
-    eyeSize=style.eyeSize??1;tilt=style.tilt??0
+    eyeSize=style.eyeSize??1;tilt=style.tilt??0;eyeSpace=style.eyeSpace??1
+    const openness=style.eyeOpen??1,browLift=style.browLift??0
     material.uniforms.irisColor.value.set(style.iris??'#a16fc3')
-    const key=[density,length,upper,thickness,eyeSize,tilt,channels.width,channels.nose].join('/')
+    const key=[density,length,upper,thickness,eyeSize,tilt,eyeSpace,openness,browLift,channels.width,channels.nose,channels.noseWidth].join('/')
     const blink=sat(channels['blink'+label]??0)
     const raise=sat(channels['brow'+label]??0),smile=sat(channels.smile??0)
     const gaze=material.uniforms.gaze.value
@@ -147,8 +148,8 @@ function eye(group,side,depth,inks){
     const arch=t=>Math.pow(Math.sin(Math.PI*t),.645)
     const corner=t=>(.16-.01*t)*(1-arch(t))
     const closed=t=>arch(t)*(-.285+smile*.52)
-    const top=t=>corner(t)+lerp(arch(t)*(.611+.201*(t-.5)),closed(t),blink)
-    const bottom=t=>corner(t)+lerp(arch(t)*(-.751+smile*.247),closed(t),blink)
+    const top=t=>corner(t)+lerp(openness*arch(t)*(.611+.201*(t-.5)),closed(t),blink)
+    const bottom=t=>corner(t)+lerp(openness*arch(t)*(-.751+smile*.247),closed(t),blink)
     iris.visible=blink<.999
     if(iris.visible){
       for(let i=0;i<=steps;i++){
@@ -178,7 +179,7 @@ function eye(group,side,depth,inks){
     const flickBase=top(.801)
     flick(t=>[.602+.461*t*upper,flickBase+.012+.158*t*t,.21*thickness*(1-t)])
     fold(t=>[1.21*t-.918,.768+.316*t-.241*t*t+.142*Math.sin(Math.PI*t)-.29*blink,.059*arch(t)])
-    brow(t=>[-1.072+t*(2.26+.23*length),1.444+.242*Math.pow(Math.sin(Math.PI*t),.825)+raise*(.27-.08*t),
+    brow(t=>[-1.072+t*(2.26+.23*length),1.444+browLift*.38+.242*Math.pow(Math.sin(Math.PI*t),.825)+raise*(.27-.08*t),
       .161*density*arch(t)*(1.42-1.108*t)])
   }
 }

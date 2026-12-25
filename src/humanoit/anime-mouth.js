@@ -156,34 +156,42 @@ export function createAnimeMouth(depth){
   const ink=new T.Color(0x935949),shade=new T.Color(0xc07968)
   const enamel=new T.Color(0xfff4ec),throat=new T.Color(0x572333)
   const tongue=new T.Color(0xe27f82),root=new T.Color(0xbb5566)
-  const upper=new T.Color()
-  let lastJaw,lastSmile,lastPucker,lastWidth,lastNose
-  function update({jawOpen=0,smile=0,pucker=0,width:jawWidth,nose:noseScale}={}){
+  const upper=new T.Color(),crease=new T.Color()
+  let lastJaw,lastSmile,lastPucker,lastWidth,lastNose,lastStyle
+  function update({jawOpen=0,smile=0,pucker=0,width:jawWidth,nose:noseScale,noseWidth,mouthWidth=1,fullness=1,lipColor}={}){
+    const style=[noseWidth,mouthWidth,fullness,lipColor].join('/')
+    if(style!==lastStyle){
+      lastStyle=style;lastJaw=null
+      ink.set(lipColor||'#935949')
+      shade.set(lipColor||'#c07968').lerp(new T.Color(0xffac97),.32)
+    }
     if(jawWidth!==lastWidth||noseScale!==lastNose){lastWidth=jawWidth;lastNose=noseScale;lastJaw=null}
     if(lastJaw===jawOpen&&lastSmile===smile&&lastPucker===pucker)return
     lastJaw=jawOpen;lastSmile=smile;lastPucker=pucker
     const jaw=sat(jawOpen),round=sat(pucker),grin=sat(smile)*(1-round)
-    const width=.071+.024*grin-.041*round+.002*jaw
+    const width=(.071+.024*grin-.041*round+.002*jaw)*mouthWidth
     halfWidth.value=width
     const opened=smooth(.01,.18,jaw)
     neutral.value=(1-opened)*(1-grin)*(1-round)
-    upper.copy(ink).lerp(throat,.8*opened)
+    upper.copy(ink).lerp(throat,.12+.68*opened)
+    crease.copy(ink).lerp(throat,.52)
     mouth((u,point)=>{
       // Carry the same closed crease around the dimple, so the
       // profile stroke still lies directly on the cheek when turning.
       const x=(width+.092*neutral.value)*u,t=u*u,falloff=Math.sqrt(1-t)
-      const arch=(.003+.014*grin)*t
+      const lateral=Math.min(1,Math.abs(x)/width)
+      const arch=(.002+.015*grin)*lateral*lateral+.0018*Math.cos(lateral*Math.PI*2)*(1-opened)
       const top=.1517+arch+.004*grin-.002*round-.075*jaw*(.13*(1-grin)+.34*round)*(1-falloff)
       const height=.075*jaw*falloff*(1-.38*t*(1-round))
       const bottom=top-height
-      const edge=(.0037+.0006*round)*Math.pow(falloff,.64)
-      // A neutral mouth has two fine strokes with a light break in
-      // the centre. Join them continuously as the jaw starts to move.
-      const gap=neutral.value*(1-smooth(.004,.024,Math.abs(x)))
-      const weight=(.72+.28*opened)*(1-.91*gap)
-      point(x,top+1.8*edge,upper,0)
-      point(x,top+.8*edge,upper,weight)
-      point(x,top,upper,weight)
+      // Taper both lips at the visible corners, with a soft cupid's bow.
+      const taper=Math.sqrt(1-lateral*lateral)
+      const edge=(.0046+.0006*round)*(.14+.86*taper)*fullness
+      const bow=1+.35*Math.exp(-((lateral-.32)**2)/.025)
+      const weight=.72+.28*opened
+      point(x,top+2.6*edge*bow,upper,0)
+      point(x,top+.72*edge,upper,weight)
+      point(x,top,crease,.94)
 
       // Taper the enamel into the dark corners and reveal the tongue
       // from below. The strips collapse beneath the ink at full closure.
@@ -199,9 +207,9 @@ export function createAnimeMouth(depth){
       point(x,tip,tongue,opened)
       point(x,(tip+bottom)/2,tongue,opened)
       point(x,bottom,root,opened)
-      point(x,bottom,ink,weight)
-      point(x,bottom-.8*edge,ink,weight)
-      point(x,bottom-1.8*edge,ink,0)
+      point(x,bottom,crease,.94)
+      point(x,bottom-1.1*edge,ink,weight)
+      point(x,bottom-3.7*edge,shade,0)
 
       const low=top-.075*jaw-.029
       point(x,low+.014,shade,0)

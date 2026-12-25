@@ -288,7 +288,7 @@ const codes={KeyJ:'cut',KeyK:'dash',KeyL:'storm'};
 window.addEventListener('keydown',e=>{
   if(e.repeat)return;
   const code=e.code;
-  if(screen==='creator'){if(code==='Escape')maker.close();return;}
+  if(screen==='creator'){if(code==='Escape'&&!$('photoDialog').open)maker.close();return;}
   if(code==='Escape'){
     if(dialog){if(dialog!=='end')close();}
     else if(screen==='combat')pause();else show('home');

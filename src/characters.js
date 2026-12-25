@@ -78,7 +78,7 @@ export const colorsFor=key=>(lineages[key]?.palette??presets[family(key)]).slice
 function build(key,look){
  const id=family(key),custom=lineages[key],gene=i=>custom?custom.seed(i):0;
  const palette=colorsFor(key);
- if(look)for(const [i,field] of [[0,'coat'],[1,'lining'],[3,'trim'],[5,'jade'],[6,'hair']]){
+ if(look)for(const [i,field] of [[0,'coat'],[1,'lining'],[3,'trim'],[5,'jade'],[6,'hair'],[7,'skin']]){
    if(/^#[\da-f]{6}$/i.test(look[field]))palette[i]=parseInt(look[field].slice(1),16)
  }
  const [a,b,d,g,h,j,k,s,W,L]=palette;
@@ -89,6 +89,7 @@ function build(key,look){
  const skin=paint(s,.64,0,.132),rose=lerp(skin,paint(0xd65562),.52),lips=paint(female?0xc2394b:0x844335,.46,0,.07);
  const root=new Batch(null,'Fighter-'+key),hip=new Batch(root,'Pelvis',0,.94,0),chest=new Batch(hip,'Spine'),head=new Batch(chest,'Head',0,.685,.016),tail=new Batch(head,'Hair tie',0,.078,-.097);
  const signs=[-1,1];
+ const cutStyle=look?.humanoit?look.haircut||'auto':'auto';
  // Facial planes. Every profile has independent jaw width/depth, brow,
  // orbital recesses, alae, philtrum, mouth and a sculpted lower lip.
  const jaw=(look?.jaw/100||1)*(custom?clamp(custom.jaw/122+.036*gene(1))*1.22:({hero:.94,shade:.97,brute:1.27,fire:1.2,ice:.865,mage:1.069,bamboo:1.03})[id]);
@@ -112,8 +113,11 @@ function build(key,look){
  let blink=-1;
  function sculpt(style){
    const b=blink<0?0:blink;
-   rig.update({smile:style.smile/100,width:style.jaw/100,nose:style.nose/100,blinkLeft:b,blinkRight:b},s,
-    {iris:style.iris,eyeSize:style.eyes/100,tilt:style.tilt/100,browColor:heavy?'#40272a':'#523333',browDensity:style.brows});
+   rig.group.scale.x=.211*fx*(style.faceWidth??100)/100;
+   rig.update({smile:style.smile/100,width:style.jaw/100,nose:style.nose/100,noseWidth:(style.noseWidth??100)/100,
+    mouthWidth:(style.mouth??100)/100,fullness:(style.fullness??100)/100,lipColor:style.lip,blinkLeft:b,blinkRight:b},s,
+    {iris:style.iris,eyeSize:style.eyes/100,tilt:style.tilt/100,eyeOpen:(style.eyeOpen??100)/100,
+    eyeSpace:(style.eyeSpace??100)/100,browLift:(style.browLift??0)/100,browColor:style.browTint||(heavy?'#40272a':'#523333'),browDensity:style.brows});
    root.scale.y=style.height/100;
  }
  if(rig){
@@ -213,8 +217,8 @@ function build(key,look){
        [.006*side,.092,-.109,.001]
      ],m%3===1?lock:hair,7,.51,12,[0,1,0]);
    }
-   if(!heavy){
-     const strand=(mage?.37:hero?.31:.21)*(side<0?1:.83),dx=(hero?.008:0)*side;
+   if(!heavy||cutStyle!=='auto'){
+     const strand=Math.max(.143,(mage?.37:hero?.31:.21)*(side<0?1:.83)*(look?.fringe??100)/100),dx=(hero?.008:0)*side;
      for(let m=0;m<3;m++){
        const off=(m-1)*.007;
        head.sweep([
@@ -248,14 +252,22 @@ function build(key,look){
      head.sweep([[x,-.036,z,.011],[x*.89,-.066,z*.98,.013],[x*.64,-.111+.016*abs(i),z*.86,.001]],i===0?trim:i%2?shade(trim,.4):dark,5,.35);
    }
  }
- const pony=custom?custom.hair%3!==0:hero||ice||mage||fire;
+ if(cutStyle==='fringe'){
+   for(let i=-5;i<=5;i++){
+     const a=i/5;
+     head.sweep([[-.036*fx,.112,-.021,.008],[-.042*fx,.092,.061,.012],
+       [(a*.041-.012)*fx,.066,.089-.009*a*a,.013],[(.02+a*.044)*fx,.045,.093-.015*a*a,.010],
+       [(.035+a*.036)*fx,.008+.029*a*a,.092-.02*a,.00002]],i%3?hair:lock,8,.45,16);
+   }
+ }
+ const pony=cutStyle==='auto'?(custom?custom.hair%3!==0:hero||ice||mage||fire):cutStyle==='flow'||cutStyle==='fringe';
  if(pony){
    head.ball([0,.101,-.084],[.069,.065,.071],hair,18,12);
    for(let n=0;n<7;n++){
      const q=(n-3)/3;
      head.sweep([[q*.04,.06,-.052,.012],[q*.053,.116,-.043,.015],[q*.041,.153,-.078,.013],[q*.049,.126,-.139,.016],[q*.031,.073,-.14,.001]],n%3?hair:lock,7,.63,11);
    }
-   const len=custom?.42+.083*custom.hair:hero?.90:ice?.99:mage?.71:.59;
+   const len=(custom?.42+.083*custom.hair:hero?.90:ice?.99:mage?.71:.59)*(look?.length??100)/100;
    for(let n=0;n<(high?15:8);n++){
      const k=(n%7-3)/3,f=Math.floor(n/7),l=len*(.8+.17*cos(n*2.6));
      tail.sweep([
@@ -272,7 +284,20 @@ function build(key,look){
      tail.grid(4,20,strip,side>0?hem:cloth);
      tail.tube(Array.from({length:18},(_,n)=>strip(0,n/17)),.0018,trim,5);
    }
- }else if(!bamboo){
+ }else if(cutStyle==='twin'){
+   for(const side of signs){
+     const x=.09*fx*side;
+     head.ball([x,.082,-.057],[.046,.048,.05],hair,24,16);
+     for(let n=-2;n<=2;n++)head.tube(Array.from({length:25},(_,i)=>{
+       const t=TAU*i/24;
+       return [x+.04*cos(t),.082+.04*sin(t),-.057+.012*n];
+     }),n===0?.0035:.006,n===0?trim:lock,6,25);
+     const length=.52*(look.length??100)/100;
+     for(let i=-1;i<=1;i++)tail.sweep([[x,.006,.04,.011],[x*1.21,-.08,.028,.016],
+       [x*1.5,-length*.41,-.044+.014*i,.014],[x*1.65,-length*.72,-.072+.014*i,.009],
+       [x*1.36+.022*i,-length,-.15,.0001]],i?hair:lock,7,.69,17);
+   }
+ }else if(!bamboo||cutStyle==='bun'){
    head.ball([0,.128,-.036],[.056,.049,.056],hair);
    head.lathe([[.132,.056,.056,-.036],[.138,.059,.059,-.036],[.154,.051,.051,-.036]],trim);
  }
@@ -576,12 +601,12 @@ function build(key,look){
        for(let v=0;v<=5;v++)head.ball([tip[0]*1.2,.013-v*.012,.026],[.0035,.005,.0035],v%2?hem:trim,6,4);
      }
    }
-   if(p.hair%2===0)for(const side of signs){
+   if(cutStyle==='auto'&&p.hair%2===0)for(const side of signs){
      const width=.025+.012*gene(7);
      head.ball([side*.081,.084,-.058],[width,.036,.053],hair,14,10);
      head.sweep([[.077*side,.06,-.062,.011],[.103*side,.014,-.058,.017],[.101*side,-.091,-.034,.012],[.127*side,-.25+.093*gene(6),-.049,.001]],lock,7,.5,13);
    }
-   if(p.hair%3===1){
+   if(cutStyle==='auto'&&p.hair%3===1){
      for(let i=0;i<=6;i++){
        const a=(i-3)/3;
        head.sweep([[side*.029,.102,.064,.009],[side*a*.031,.071,.086,.009],[.058*a,.037+.014*Math.abs(a),.088-.026*a*a,.00001]],i%2?hair:lock,6,.5,8);
@@ -622,6 +647,15 @@ function build(key,look){
    if(p.weapon%3===2)for(let i=0;i<3;i++)grip.tube(Array.from({length:26},(_,j)=>[.054*cos(j/25*TAU),.18+.056*i,.054*sin(j/25*TAU)]),.004,trim,6);
    head.scale.set(1,.97+.038*gene(11),1);
    chest.scale.set(1,.95+(p.height-156)*.0039,1);
+ }
+ if(rig){
+   const shoulder=(look.shoulders??100)/100,waistScale=(look.waist??100)/100;
+   const frame=(look.frame??100)/100;
+   // Deform the brocade, collar and waist ornaments together. Move arm pivots with the sleeves.
+   const widthAt=y=>1+(shoulder-1)*G((y-.43)/.105)+(waistScale-1)*G((y-.145)/.103);
+   for(let v=0;v<chest.p.length;v+=3)chest.p[v]*=widthAt(chest.p[v+1]);
+   for(const {arm} of arms)arm.position.x*=widthAt(arm.position.y);
+   root.scale.x=frame;root.scale.z=.5+.5*frame;head.scale.x/=frame;
  }
  root.finish();
  if(look){const height=(look.height/100)||1;root.scale.y=height;}
@@ -672,9 +706,10 @@ function build(key,look){
    grip.rotateY(-.4+.48*action);
  }
  pose(0);
- return {root,pose,sculpt:rig?sculpt:null,dispose(){rig?.dispose();root.traverse(node=>node.geometry?.dispose())}};
+ return {root,pose,sculpt:rig?sculpt:null,hasTail:pony||cutStyle==='twin',hasSideLocks:!heavy||cutStyle!=='auto',dispose(){rig?.dispose();root.traverse(node=>node.geometry?.dispose())}};
 }
 export function makeFighter(id,look){
  if(!presets[id]&&!lineages[id])throw Error('Unknown fighter '+id);
- return build(id,look);
+ const dressed=look?.humanoit&&(Object.hasOwn(lineages,look.outfit)||Object.hasOwn(presets,look.outfit));
+ return build(dressed?look.outfit:id,look);
 }

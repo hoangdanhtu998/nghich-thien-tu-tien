@@ -33,7 +33,7 @@ const hingeWeight=z=>smooth(.102,.294,z)
 
 // The overlays use the same analytic surface as the mesh, including the
 // moving jaw and lip volume. Relief fades out before the side seam.
-function front(x,y,c,ring,smile,pucker,nose){
+function front(x,y,c,ring,smile,pucker,nose,noseWidth){
   const base=ring.center+c*ring.radius
   if(y>.84||y<.015||c<=0)return base
   const u=Math.abs(x)
@@ -51,8 +51,8 @@ function front(x,y,c,ring,smile,pucker,nose){
   const lid=-.029*bell((u-.154)/.13)*(bell((y-.343)/.057)+.71*bell((y-.49)/.059))
   const sphere=.016*bell((u-.21)/.077)*bell((y-.415)/.084)
   const socket=(canthus+brow+glabella+lid+sphere)*smooth(.014,.082,u)*smooth(.16,.3,y)
-  const bridge=.052*bell((y-.368)/.109)*bell(x/.074)
-  const tip=.061*bell((y-.281)/.044)*bell(x/.064)
+  const bridge=.052*bell((y-.368)/.109)*bell(x/(.074*noseWidth))
+  const tip=.061*bell((y-.281)/.044)*bell(x/(.064*noseWidth))
   const philtrum=.016*bell((y-.208)/.041)*bell(x/.095)
   const lipY=y-.157-.008*smile*smooth(0,.059,u)
   // Let the lip crease turn away at the dimples. A deep
@@ -140,11 +140,11 @@ export function createAnimeSurface(material){
     const y=.5-.5*Math.cos(Math.PI*j/rows)
     return {y,...section(y)}
   })
-  let jaw,smile,pucker,widthFactor,nose
+  let jaw,smile,pucker,widthFactor,nose,noseWidth
   const taper=y=>1+(widthFactor-1)*(1-smooth(.14,.4,y))
   function neutralDepth(x,y){
     const ring=section(y),s=ring.width?x/(ring.width*taper(y)):0
-    return front(x,y,Math.sqrt(Math.max(0,1-s*s)),ring,smile,pucker,nose)
+    return front(x,y,Math.sqrt(Math.max(0,1-s*s)),ring,smile,pucker,nose,noseWidth)
   }
   function depth(x,y){
     // Invert the strictly increasing jaw deformation at the queried y.
@@ -163,8 +163,8 @@ export function createAnimeSurface(material){
   }
   function update(channels={}){
     const j=clamp(channels.jawOpen??0,0,1),s=clamp(channels.smile??0,0,1),p=clamp(channels.pucker??0,0,1)
-    const changed=widthFactor!==channels.width||nose!==channels.nose
-    widthFactor=channels.width??1;nose=channels.nose??1
+    const changed=widthFactor!==channels.width||nose!==channels.nose||noseWidth!==channels.noseWidth
+    widthFactor=channels.width??1;nose=channels.nose??1;noseWidth=channels.noseWidth??1
     if(!changed&&j===jaw&&s===smile&&p===pucker)return
     const first=jaw==null,onlyJaw=!changed&&s===smile&&p===pucker
     jaw=j;smile=s;pucker=p
@@ -176,7 +176,7 @@ export function createAnimeSurface(material){
       const opening=.09*jaw*jawWeight(y)
       for(let i=0;i<(r===0||r===rows?1:segments);i++){
         const angle=i*2*Math.PI/segments,x=width*taper(y)*Math.sin(angle)
-        const z=onlyJaw?positions.getZ(index):front(x,y,Math.cos(angle),ring,smile,pucker,nose)
+        const z=onlyJaw?positions.getZ(index):front(x,y,Math.cos(angle),ring,smile,pucker,nose,noseWidth)
         // Fade out toward the hinge under the ear; keep the rear skull fixed.
         const height=y-opening*hingeWeight(z)
         positions.setXYZ(index++,x,height,z)
